@@ -290,11 +290,29 @@ SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_FAILURE_VIEW = "internest_core.api_responses.csrf_failure"  # JSON on /api/, the 403_csrf.html page elsewhere
 
-# --- (6) Email (Gmail SMTP) ---
+# --- (6) Email (SMTP relay: Brevo in production, Gmail by default) ---
 # .env is loaded into os.environ above by environ.Env.read_env().
-# EMAIL_HOST_PASSWORD must be a Gmail App Password (requires 2-Step Verification).
+# EMAIL_HOST / EMAIL_PORT / EMAIL_USE_TLS / EMAIL_USE_SSL pick the relay (e.g. smtp-relay.brevo.com, 587, STARTTLS);
+# unset, they keep the original Gmail STARTTLS settings. EMAIL_HOST_USER / EMAIL_HOST_PASSWORD are the relay's SMTP login.
 # Backend: DJANGO_EMAIL_BACKEND / EMAIL_BACKEND from .env, else SendGrid (django-anymail) when ANYMAIL_SENDGRID_API_KEY is set,
-# else the Gmail SMTP settings below.
+# else the SMTP settings below.
+
+
+def smtp_transport(environ_map):
+    """(host, port, use_tls, use_ssl) from the environment. Defaults are the original Gmail settings (587 + STARTTLS)."""
+    def flag(name, default):
+        raw = (environ_map.get(name) or "").strip().lower()
+        return default if not raw else raw in ("1", "true", "yes", "on")
+
+    use_ssl = flag("EMAIL_USE_SSL", False)
+    use_tls = flag("EMAIL_USE_TLS", flag("DJANGO_EMAIL_USE_TLS", not use_ssl))
+    if use_tls and use_ssl:
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured("EMAIL_USE_TLS and EMAIL_USE_SSL cannot both be on: use 587 + TLS or 465 + SSL.")
+    port = int(environ_map.get("EMAIL_PORT") or (465 if use_ssl else 587))
+    return (environ_map.get("EMAIL_HOST") or "smtp.gmail.com").strip(), port, use_tls, use_ssl
+
+
 MONITORED_EMAIL_BACKEND = (
     os.getenv("DJANGO_EMAIL_BACKEND") or os.getenv("EMAIL_BACKEND")
     or ("anymail.backends.sendgrid.EmailBackend" if os.getenv("ANYMAIL_SENDGRID_API_KEY") else "django.core.mail.backends.smtp.EmailBackend")
@@ -308,9 +326,7 @@ EMAIL_BACKEND = (
 )
 if os.getenv("ANYMAIL_SENDGRID_API_KEY") or "anymail" in MONITORED_EMAIL_BACKEND:
     ANYMAIL = {"SENDGRID_API_KEY": os.getenv("ANYMAIL_SENDGRID_API_KEY", "")}
-EMAIL_HOST = "smtp.gmail.com"
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
+EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS, EMAIL_USE_SSL = smtp_transport(os.environ)
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "internest.opportunities@gmail.com")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
 DEFAULT_FROM_EMAIL = os.getenv("DJANGO_DEFAULT_FROM_EMAIL") or os.getenv("DEFAULT_FROM_EMAIL") or f"Internest <{EMAIL_HOST_USER}>"

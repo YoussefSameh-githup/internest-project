@@ -164,10 +164,14 @@ register(ProviderSpec(
     balance_url="https://api.sendgrid.com/v3/user/credits", balance_parser="sendgrid_credits", currency="credits",
 ))
 register(ProviderSpec(
-    key="gmail_smtp", name="Gmail SMTP", category="email", role="Email fallback when SendGrid is not configured (and for admin alerts when SendGrid is down)",
-    impact="When SendGrid is not set up, ALL email goes through Gmail: verification codes and notifications stop if its password is rejected.",
+    # The key stays "gmail_smtp" so the incident history and budget row recorded under it are kept.
+    key="gmail_smtp", name="SMTP relay (EMAIL_HOST: Brevo, Gmail by default)", category="email",
+    role="Transactional email when SendGrid is not configured: verification codes (OTP), password reset, notifications and admin alerts",
+    impact="ALL email goes through the SMTP relay in EMAIL_HOST: verification codes, password resets and notifications stop "
+           "if its login (EMAIL_HOST_USER / EMAIL_HOST_PASSWORD) is rejected or its daily quota is used up.",
     degraded_behavior="Emails are not delivered.", env_var="EMAIL_HOST_PASSWORD", key_setting="EMAIL_HOST_PASSWORD",
-    code_location="internest_core/email_backend.py (django SMTP backend)", dashboard_url="https://myaccount.google.com/apppasswords",
+    code_location="internest_core/email_backend.py (django SMTP backend; host/port/TLS from settings.smtp_transport)",
+    dashboard_url="https://app.brevo.com/settings/keys/smtp",
 ))
 register(ProviderSpec(
     key="fawaterak", name="Fawaterak", category="payments", role="Online payment gateway for Hiring Pass orders and paid courses",
