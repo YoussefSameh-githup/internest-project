@@ -18,7 +18,7 @@
                 {% if app %}{% blocktrans with name=app.applicant.get_full_name|default:app.applicant.username title=internship.title %}For {{ name }}, who applied to {{ title }}. Questions target this opportunity's required skills, what the candidate has verified and the gaps to probe.{% endblocktrans %}
                 {% else %}{% blocktrans with title=internship.title %}For every candidate of {{ title }}: questions built from the opportunity's required skills.{% endblocktrans %}{% endif %}
             </p>
-            {% if app and not covered %}<p class="ik-note">{% trans "Built from the verified skills you can see. A Hiring Pass for this opportunity adds the candidate's scores and flagged areas for sharper questions." %}</p>{% endif %}
+            {% if app and not covered %}<p class="ik-note">{% trans "Built from the verified skills you can see. Once our team verifies your company, the candidate's scores and flagged areas are added for sharper questions." %}</p>{% endif %}
             <form method="post" action="{% url 'interview_kit_new' %}" class="ik-form" data-async-task data-async-busy="{% trans 'Preparing your questions…' %}">
                 {% csrf_token %}
                 {% if app %}<input type="hidden" name="application_id" value="{{ app.pk }}">{% else %}<input type="hidden" name="internship_id" value="{{ internship.pk }}">{% endif %}

@@ -8,7 +8,7 @@ from django.utils import timezone
 from internest_core.models import Application, PartnerProfile
 from internest_core.tests_applications import ApplicationsBase, _student
 
-from . import entitlements, screening
+from . import screening
 from .models import ScreeningSubmission, ScreeningTask
 
 TASK = {"title": "Build a mini dashboard", "instructions": "Use the attached CSV and show weekly sales.", "deliverable": "both",
@@ -24,9 +24,11 @@ class ScreeningBase(ApplicationsBase):
         self.amr_user, self.amr = _student("amr")
         self.app = Application.objects.create(internship=self.gig, applicant=self.amr_user)
         self.edit_url = reverse("screening_task_edit", args=[self.gig.pk])
+        # Start with the company's verification paused: screening tasks are free, but only for verified companies.
+        PartnerProfile.objects.filter(pk=self.partner.pk).update(is_fully_verified=False)
 
     def _cover(self):
-        entitlements.create_pass(self.partner, self.gig, source="admin")
+        PartnerProfile.objects.filter(pk=self.partner.pk).update(is_fully_verified=True)
 
     def _task(self, **kw):
         data = {"internship": self.gig, "title": "Task", "instructions": "Do it", "deliverable": "text",
@@ -37,16 +39,14 @@ class ScreeningBase(ApplicationsBase):
 
 
 class TaskSetupTests(ScreeningBase):
-    def test_creating_a_task_needs_a_pass_for_that_opportunity(self):
+    def test_creating_a_task_needs_a_verified_company_and_nothing_else(self):
         self.client.force_login(self.founder)
         resp = self.client.get(self.edit_url, follow=True)
-        self.assertContains(resp, "Screening tasks come with a Hiring Pass for this opportunity.")
+        self.assertContains(resp, "Screening tasks open once our team verifies your company.")
+        self.assertNotContains(resp, "Hiring Pass")
         self.client.post(self.edit_url, TASK)
         self.assertFalse(ScreeningTask.objects.exists())
-        entitlements.create_pass(self.partner, self.role, source="admin")  # a pass for ANOTHER opportunity is not enough
-        self.client.post(self.edit_url, TASK)
-        self.assertFalse(ScreeningTask.objects.exists())
-        self._cover()
+        self._cover()  # verified: free, no payment
         self.client.post(self.edit_url, TASK)
         task = ScreeningTask.objects.get()
         self.assertEqual(task.criteria, [{"criterion": "Correct numbers", "points": 4}, {"criterion": "Clear chart", "points": 3},
@@ -54,9 +54,9 @@ class TaskSetupTests(ScreeningBase):
         self.assertEqual((task.pass_mark, task.due_days, task.required, task.deliverable), (60, 5, True, "both"))
 
     def test_other_companies_and_students_cannot_touch_it(self):
-        from .tests_hiring_pass import _company
+        from .tests import make_company
 
-        _u, _rival = _company("rival")
+        _u, _rival = make_company("rival")
         self.client.force_login(_u)
         self.assertEqual(self.client.get(self.edit_url).status_code, 404)
         self.login_student(self.amr_user)
@@ -149,7 +149,7 @@ class ScoringAndGateTests(ScreeningBase):
     def setUp(self):
         super().setUp()
         self.task = self._task()
-        self._cover()  # scoring is a Hiring Pass feature of this opportunity (audit L5)
+        self._cover()  # scoring: verified company, its own opportunity (audit L5)
         self.decide = reverse("partner_applicant_decide", args=[self.app.pk])
         self.client.force_login(self.founder)
 
@@ -195,28 +195,22 @@ class ScoringAndGateTests(ScreeningBase):
         self.client.post(reverse("screening_score", args=[self.app.pk]), {"points_0": "4", "points_1": "3", "points_2": "3"})
         self.assertEqual(ScreeningSubmission.objects.get().status, "passed")
 
-    def test_scoring_needs_paid_access_to_the_opportunity(self):
-        from .models import HiringPass
-
+    def test_scoring_needs_a_verified_company(self):
         screening.submit(self.task, self.app, ANSWER)
-        from datetime import timedelta
-
-        from django.utils import timezone
-        ended = timezone.now() - timedelta(minutes=1)
-        HiringPass.objects.filter(partner=self.partner).update(starts_at=ended - timedelta(days=30), expires_at=ended)  # pass ended
+        PartnerProfile.objects.filter(pk=self.partner.pk).update(is_fully_verified=False)  # verification paused
         page = self.client.get(reverse("partner_applicant", args=[self.app.pk]))
         self.assertNotContains(page, 'name="points_0"')
         self.assertContains(page, "Make the task optional")  # never stuck: the task can still be relaxed
         resp = self.client.post(reverse("screening_score", args=[self.app.pk]), {"points_0": "4", "points_1": "3", "points_2": "3"},
                                 follow=True)
-        self.assertContains(resp, "Scoring screening answers comes with a Hiring Pass for this opportunity.")
+        self.assertContains(resp, "Scoring screening answers opens once our team verifies your company.")
         self.assertEqual(ScreeningSubmission.objects.get().status, "submitted")
 
     def test_other_company_cannot_score(self):
-        from .tests_hiring_pass import _company
+        from .tests import make_company
 
         screening.submit(self.task, self.app, ANSWER)
-        rival, _partner = _company("rival")
+        rival, _partner = make_company("rival")
         self.client.force_login(rival)
         self.assertEqual(self.client.post(reverse("screening_score", args=[self.app.pk]), {"points_0": "4"}).status_code, 404)
         self.login_student(self.amr_user)
@@ -234,8 +228,8 @@ class ScreeningReviewFindingsTests(ScreeningBase):
         self.task = self._task()
         self.client.force_login(self.founder)
 
-    def test_without_a_pass_a_task_can_still_be_relaxed_but_not_tightened(self):
-        screening.submit(self.task, self.app, ANSWER)  # locked by an answer, and no pass at all
+    def test_while_verification_is_paused_a_task_can_still_be_relaxed_but_not_tightened(self):
+        screening.submit(self.task, self.app, ANSWER)  # locked by an answer, and verification paused
         page = self.client.get(self.edit_url)
         self.assertContains(page, "You can still make the task optional or give applicants more time")
         self.client.post(self.edit_url, {**TASK, "required": "", "due_days": "10", "title": "Changed", "pass_mark": "10"})

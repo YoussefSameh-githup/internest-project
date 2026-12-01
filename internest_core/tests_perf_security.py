@@ -240,17 +240,6 @@ class PromoCodeRateLimitTests(Base):
         self.assertEqual(codes[-1], 429)
         self.assertNotEqual(self.client.post(url, {"confirm_purchase": "1"}).status_code, 429)  # buying is not a guess
 
-    def test_startup_promo_attempts_are_limited(self):
-        from .ratelimit import RULES
-
-        self.client.force_login(self.free_user)
-        url = reverse("startup_upgrade")
-        limit = RULES["startup_upgrade"][0]
-        codes = [self.client.post(url, {"action": "apply", "promo_code": f"GUESS{i}"}).status_code for i in range(limit + 1)]
-        self.assertNotIn(429, codes[:limit])
-        self.assertEqual(codes[-1], 429)
-        self.assertNotEqual(self.client.post(url, {"action": "remove"}).status_code, 429)
-
 
 class PaidCourseContentTests(Base):
     """Audit L2: no online course payment exists, so a paid seat is reserved: content hidden, skill not verifiable."""

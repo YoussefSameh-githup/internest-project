@@ -138,18 +138,12 @@ STATUS_CHOICES_SUBMISSION = [
 class PartnerProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE) 
     company_name = models.CharField(max_length=200, unique=True, verbose_name="اسم الشركة/الجهة")
-    # ISO country of the commercial register (startup onboarding). Sets the Pro pricing currency; locked once verified.
+    # ISO country of the commercial register (startup onboarding). Part of the verified identity; locked once verified.
     country_of_registration = models.CharField(max_length=2, blank=True, default="", verbose_name=_("Country of registration"))
-    # "Other" (XX) country: the name the company typed, and whether it is in Europe (EUR pricing) or not (USD).
+    # "Other" (XX) country: the name the company typed. `custom_country_in_europe` only chose the retired Hiring Pass
+    # currency: no longer read or written; dropped with the payment cleanup migration (see the payment removal report).
     custom_country = models.CharField(max_length=80, blank=True, default="", verbose_name=_("Country name"))
     custom_country_in_europe = models.BooleanField(default=False, verbose_name=_("This country is in Europe"))
-
-    @property
-    def pricing_currency(self):
-        """EGP for Egypt, EUR for Europe (listed or a European "Other"), USD everywhere else."""
-        from internest_startups.pricing import currency_for
-
-        return currency_for(self.country_of_registration, in_europe=self.custom_country_in_europe)
     partner_code = models.CharField(max_length=50, unique=True, help_text="الكود السري للدخول المخصص.")
     logo = models.ImageField(
         upload_to='partner_logos/', null=True, blank=True,

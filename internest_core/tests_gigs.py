@@ -9,7 +9,6 @@ from django.utils import timezone
 from internest_core.models import Application, GigExperience
 from internest_core.tests_applications import ApplicationsBase, _student
 from internest_skills.models import Skill, StudentSkill
-from internest_startups.tiers import activate_pro
 
 TEMP_MEDIA = tempfile.mkdtemp()
 
@@ -102,8 +101,7 @@ class GigExperienceTests(ApplicationsBase):
         self.client.cookies["internest_lang"] = "ar"
         self.assertContains(self.client.get(reverse("profile")), "أنجز 3 جيجات موثّقة | متوسط التقييم ⭐️ 4.3/5")
 
-    def test_top_verified_ranked_first_in_talent_pool(self):
-        activate_pro(self.partner)
+    def test_top_verified_ranked_first_in_talent_pool(self):  # the company is verified: the Talent Pool is free
         python = Skill.objects.get(slug="python")
         star_user, star = _student("star")
         type(star).objects.filter(pk__in=[star.pk, self.student.pk]).update(talent_pool_visible=True)

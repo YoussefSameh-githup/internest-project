@@ -16,7 +16,6 @@ from internest_skills.matching import skill_match
 from internest_skills.models import Skill, SkillRelation, StudentSkill
 from internest_skills.semantic import aggregate_score
 from internest_startups.models import CompanyProfile
-from internest_startups.tiers import activate_pro
 
 
 CONSENT = {"contact_consent": "on"}
@@ -134,15 +133,17 @@ class DuplicateAndCardTests(ApplicationsBase):
         self.assertContains(detail, "Already applied")
         self.assertNotContains(detail, f'href="{reverse("apply", args=[self.gig.pk])}"')
 
-    def test_pro_badge_only_for_pro_and_no_premium_badge(self):
+    def test_no_paid_or_premium_badge(self):
+        from internest_skills.models import EmployerSubscription
+
         user, _ = _student("amr")
         self.login_student(user)
         Internship.objects.update(is_premium=True)
+        EmployerSubscription.objects.create(partner=self.partner, plan="pro")  # a retired legacy row changes nothing
         listing = self.client.get(reverse("list"))
         self.assertNotContains(listing, "Premium")
         self.assertNotContains(listing, ">PRO<")
-        activate_pro(self.partner)
-        self.assertContains(self.client.get(reverse("list")), ">PRO<", count=2)
+        self.assertNotContains(self.client.get(reverse("internship_detail", args=[self.gig.pk])), ">PRO<")
 
     def test_description_clamped_on_cards_and_online_label(self):
         user, _ = _student("amr")

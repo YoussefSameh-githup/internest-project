@@ -6,18 +6,16 @@ and the templates say so.
 from __future__ import annotations
 
 from datetime import timedelta
-from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Q
 from django.db.models.functions import TruncWeek
 from django.utils import timezone
 
 from internest_core.models import (
-    Application, Internship, PartnerInternshipSubmission, PartnerProfile, StudentEnrollment, StudentProfile, opportunity_today,
+    Application, Internship, PartnerInternshipSubmission, PartnerProfile, StudentProfile, opportunity_today,
 )
-from internest_startups.models import ProUpgradeRequest
 
 User = get_user_model()
 PERIODS = {"7": 7, "30": 30, "90": 90}
@@ -46,10 +44,6 @@ def _pair(qs, field, start, prev_start):
     return {"current": row["cur"], "previous": row["prev"], "growth": _growth(row["cur"], row["prev"])}
 
 
-def revenue_by_currency(qs):
-    return {r["currency"]: r["total"] for r in qs.values("currency").annotate(total=Sum("final_price")).order_by("currency")}
-
-
 def overview(days: int) -> dict:
     key = f"founder:overview:{days}"
     cached = cache.get(key)
@@ -67,7 +61,6 @@ def overview(days: int) -> dict:
         placed=Count("pk", filter=Q(status__in=PLACED)))
     students = StudentProfile.objects.aggregate(total=Count("pk"), verified=Count("pk", filter=Q(personal_email_verified_at__isnull=False)),
                                                 active=Count("pk", filter=Q(user__last_login__gte=start)))
-    paid = ProUpgradeRequest.objects.filter(status=ProUpgradeRequest.STATUS_ACTIVE)
     data = {
         "days": days,
         "totals": {
@@ -78,16 +71,13 @@ def overview(days: int) -> dict:
             "open_internships": internships["open"], "expired_internships": internships["expired"],
             "closed_internships": internships["closed"], "applications": apps["total"], "pending_applications": apps["pending"],
             "placements": apps["placed"],
-            "orders_to_verify": ProUpgradeRequest.objects.filter(status=ProUpgradeRequest.STATUS_VERIFYING).count(),
         },
         "growth": {
             "users": _pair(User.objects.all(), "date_joined", start, prev_start),
             "companies": _pair(companies, "user__date_joined", start, prev_start),
             "internships": _pair(Internship.objects.all(), "created_at", start, prev_start),
             "applications": _pair(Application.objects.all(), "application_date", start, prev_start),
-            "payments": _pair(paid, "activated_at", start, prev_start),
         },
-        "revenue": {"period": revenue_by_currency(paid.filter(activated_at__gte=start)), "all_time": revenue_by_currency(paid)},
     }
     cache.set(key, data, CACHE_SECONDS)
     return data
@@ -102,8 +92,6 @@ def recent_activity(limit=12) -> list:
         items.append({"at": i["created_at"], "kind": "internship", "label": i["title"], "link": f"/founder/internships/?q={i['pk']}"})
     for a in Application.objects.order_by("-application_date").values("pk", "internship__title", "application_date")[:limit]:
         items.append({"at": a["application_date"], "kind": "application", "label": a["internship__title"], "link": "/founder/applications/"})
-    for p in ProUpgradeRequest.objects.order_by("-created_at").values("pk", "product", "status", "created_at")[:limit]:
-        items.append({"at": p["created_at"], "kind": "payment", "label": f"#{p['pk']} {p['product']} ({p['status']})", "link": "/founder/finance/"})
     return sorted(items, key=lambda x: x["at"], reverse=True)[:limit]
 
 
@@ -148,16 +136,3 @@ def analytics() -> dict:
     }
     cache.set("founder:analytics", data, CACHE_SECONDS * 5)
     return data
-
-
-def finance(status=None, page_qs=None) -> dict:
-    orders = ProUpgradeRequest.objects.all()
-    by_status = dict(orders.values_list("status").annotate(n=Count("pk")).order_by())
-    paid = orders.filter(status=ProUpgradeRequest.STATUS_ACTIVE)
-    months = (paid.filter(activated_at__isnull=False).annotate(week=TruncWeek("activated_at")).values("week", "currency")
-              .annotate(total=Sum("final_price")).order_by("-week")[:24])
-    courses = StudentEnrollment.objects.aggregate(n=Count("pk"), total=Sum("final_price"))
-    return {"by_status": [{"code": c, "label": l, "n": by_status.get(c, 0)} for c, l in ProUpgradeRequest.STATUS_CHOICES],
-            "revenue": revenue_by_currency(paid), "weekly": list(months),
-            "by_gateway": list(paid.values("gateway").annotate(n=Count("pk"), total=Sum("final_price")).order_by("-n")),
-            "courses": {"n": courses["n"], "total": courses["total"] or Decimal("0")}}

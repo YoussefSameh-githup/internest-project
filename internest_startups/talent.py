@@ -1,4 +1,4 @@
-"""Talent Pool: opted-in students with verified skills, searchable by companies with paid access (Hiring Pass or legacy Pro).
+"""Talent Pool: opted-in students with verified skills, searchable by verified companies (free, no payment involved).
 
 Who counts as a candidate is defined once, in `internest_skills.verification` (a high score alone never counts).
 """

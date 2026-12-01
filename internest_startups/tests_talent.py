@@ -1,16 +1,15 @@
-"""Talent Pool: Pro-only access, opt-in candidates, filters, privacy and invitations."""
+"""Talent Pool: free for verified companies, opt-in candidates, filters, privacy and invitations."""
 from unittest import mock
 
 from django.core import mail
 from django.test import override_settings
 from django.urls import reverse
 
-from internest_core.models import Application
+from internest_core.models import Application, PartnerProfile
 from internest_core.tests_applications import CONSENT, ApplicationsBase, _student
 from internest_skills.models import Skill, StudentSkill
 
 from .models import TalentInvitation
-from .tiers import activate_pro
 
 URL = reverse("talent_pool")
 
@@ -42,9 +41,11 @@ class PoolBase(ApplicationsBase):
         StudentProfile.objects.filter(pk=self.weak.pk).update(talent_pool_visible=True)
         _skill(self.weak, "excel", status=StudentSkill.STATUS_CLAIMED, score=None)
 
-    def _pro(self):
-        activate_pro(self.partner)
+    def _pro(self):  # a verified company: the Talent Pool is free
         self.client.force_login(self.founder)
+
+    def _unverify(self):
+        PartnerProfile.objects.filter(pk=self.partner.pk).update(is_fully_verified=False)
 
     def _names(self, resp):
         return {c.user.username for c in resp.context["page"]}
@@ -52,13 +53,15 @@ class PoolBase(ApplicationsBase):
 
 
 class TalentPoolTests(PoolBase):
-    def test_free_startup_redirected_to_upgrade_with_message(self):
+    def test_unverified_startup_redirected_to_preview_with_message(self):
+        self._unverify()
         self.client.force_login(self.founder)
         resp = self.client.get(URL, follow=True)
         self.assertEqual(resp.redirect_chain[-1][0], reverse("talent_pool_preview"))
-        self.assertContains(resp, "The full Talent Pool search needs a Hiring Pass.")
+        self.assertContains(resp, "The full Talent Pool opens once our team verifies your company.")
+        self.assertNotContains(resp, "Hiring Pass")
         self.client.cookies["internest_lang"] = "ar"
-        self.assertContains(self.client.get(URL, follow=True), "البحث الكامل في قاعدة المواهب محتاج باقة توظيف.")
+        self.assertContains(self.client.get(URL, follow=True), "قاعدة المواهب الكاملة تُفتح بعد أن يتحقق فريقنا من شركتك.")
         self.assertEqual(self.client.post(reverse("talent_pool_invite", args=[self.amr.pk])).status_code, 302)
         self.assertFalse(TalentInvitation.objects.exists())
 
@@ -252,10 +255,8 @@ class InvitationBypassAndPreviewTests(PoolBase):
         self.assertEqual(self.client.get(reverse("talent_pool_candidate", args=[self.hidden.pk])).status_code, 404)
         self.assertEqual(self.client.get(reverse("talent_pool_candidate", args=[self.weak.pk])).status_code, 404)
 
-    def test_preview_is_pro_only(self):
-        from internest_skills.models import EmployerSubscription
-
-        EmployerSubscription.objects.filter(partner=self.partner).update(plan=EmployerSubscription.PLAN_FREE)
+    def test_candidate_preview_is_for_verified_companies_only(self):
+        self._unverify()
         resp = self.client.get(reverse("talent_pool_candidate", args=[self.amr.pk]))
         self.assertRedirects(resp, reverse("talent_pool_preview"), fetch_redirect_response=False)
 

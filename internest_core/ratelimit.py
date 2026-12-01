@@ -21,7 +21,6 @@ RULES = {
     "password_reset_new": (10, 60 * 60),
     "resend_verification": (5, 60 * 60),
     "certificate_submit": (10, 60 * 60),
-    "checkout": (10, 60 * 60),  # payment receipt uploads
     "social_start": (20, 15 * 60),  # "Continue with Google / LinkedIn / GitHub / Microsoft" clicks
     # Phase 7: every other public or abuse-prone form
     "verify_email": (15, 15 * 60),  # 6-digit codes: 5 tries per code is enforced in the view, this caps code cycling
@@ -33,12 +32,10 @@ RULES = {
     "skills_challenge_start": (20, 60 * 60),
     "skills_challenge_start_for_skill": (20, 60 * 60),
     "screening_submit": (20, 60 * 60),
-    "founding_claim": (5, 60 * 60),
     "account_export": (5, 60 * 60),
     "account_delete": (5, 60 * 60),
     # Audit L1: promo / discount codes must not be guessable by brute force.
     "course_checkout": (10, 60 * 60, ("apply_discount", None)),
-    "startup_upgrade": (10, 60 * 60, ("action", "apply")),
     # AI career features (each POST queues an AI job; the engine also enforces per-user / per-company AI quotas)
     "interview_kit_new": (30, 60 * 60),
     "interview_practice": (30, 60 * 60),

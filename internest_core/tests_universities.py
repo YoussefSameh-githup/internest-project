@@ -1,4 +1,4 @@
-"""/universities/ landing page: rendering, entry points, demo/pilot booking log and no online checkout for universities."""
+"""/universities/ landing page: rendering, entry points, demo/pilot booking log and no checkout anywhere."""
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import TestCase
@@ -63,13 +63,11 @@ class UniversityLandingTests(TestCase):
         self.assertEqual(self.client.post(INQUIRY, FORM).status_code, 429)
         self.assertEqual(UniversityInquiry.objects.count(), 10)
 
-    def test_universities_cannot_reach_paid_checkout(self):
+    def test_universities_have_no_checkout_at_all(self):
         user = User.objects.create_user("cairo-uni", password="pw")
         PartnerProfile.objects.create(user=user, company_name="Cairo University", partner_code="U9", is_academic=True,
                                       is_fully_verified=True)
         self.client.force_login(user)
-        for name in ("checkout", "startup_upgrade"):
-            with self.subTest(page=name):
-                resp = self.client.get(reverse(name))
-                self.assertEqual(resp.status_code, 302)
-                self.assertNotIn("fawaterk", resp.get("Location", ""))
+        for url in ("/checkout/", "/startups/upgrade/"):
+            with self.subTest(page=url):
+                self.assertEqual(self.client.get(url).status_code, 404)

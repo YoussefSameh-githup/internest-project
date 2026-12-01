@@ -4,7 +4,6 @@ import io
 import json
 import time
 from datetime import timedelta
-from decimal import Decimal
 from unittest import mock
 
 import httpx
@@ -17,7 +16,6 @@ from django.utils import timezone
 
 from internest_core import async_tasks
 from internest_core.models import Application, AsyncTask, Internship, PartnerProfile, SecurityEvent, StudentProfile
-from internest_startups.models import ProUpgradeRequest
 
 from . import events, health, metrics, perf, watch
 from .models import AutomationEvent, FounderNotification, FounderSettings, PerformanceMeasurement, WebVitalDaily
@@ -25,7 +23,7 @@ from .models import AutomationEvent, FounderNotification, FounderSettings, Perfo
 SECRET = "s" * 40
 N8N = dict(N8N_WEBHOOK_URL="https://n8n.example/webhook/abc", N8N_WEBHOOK_SECRET=SECRET, ASYNC_TASK_BACKEND="db")
 PAGES = ["founder:overview", "founder:users", "founder:companies", "founder:internships", "founder:applications",
-         "founder:finance", "founder:analytics", "founder:system", "founder:performance", "founder:automations",
+         "founder:analytics", "founder:system", "founder:performance", "founder:automations",
          "founder:notifications", "founder:security", "founder:settings", "founder:search", "founder:health_api"]
 
 
@@ -133,14 +131,13 @@ class MetricsTests(Base):
         self.internship(is_active=False)
         Application.objects.create(internship=open_job, applicant=self.student_user)
         Application.objects.create(internship=open_job, applicant=self.company_user, status=Application.STATUS_ACCEPTED)
-        ProUpgradeRequest.objects.create(partner=self.partner, list_price=Decimal("500"), final_price=Decimal("450"),
-                                         status=ProUpgradeRequest.STATUS_ACTIVE, activated_at=timezone.now())
         data = metrics.overview(30)
         t = data["totals"]
         self.assertEqual((t["users"], t["students"], t["companies"]), (User.objects.count(), 1, 1))
         self.assertEqual((t["open_internships"], t["expired_internships"], t["closed_internships"]), (1, 1, 1))
         self.assertEqual((t["applications"], t["placements"]), (2, 1))
-        self.assertEqual(data["revenue"]["all_time"], {"EGP": Decimal("450.00")})
+        self.assertNotIn("revenue", data)  # company payments were removed
+        self.assertNotIn("orders_to_verify", t)
         self.assertIsNone(data["growth"]["users"]["growth"])  # nothing in the previous window: no invented percentage
 
     def test_overview_query_count_is_bounded(self):
@@ -277,17 +274,12 @@ class EventTests(Base):
         user.save()  # no change in privileges: no new alert
         self.assertEqual(AutomationEvent.objects.filter(kind="security.privileged_account").count(), before + 1)
 
-    def test_payment_transitions(self):
-        order = ProUpgradeRequest.objects.create(partner=self.partner, list_price=Decimal("500"), final_price=Decimal("500"))
-        order.status = ProUpgradeRequest.STATUS_VERIFYING
-        order.save()
-        order.status = ProUpgradeRequest.STATUS_ACTIVE
-        order.save()
-        order.save()  # no transition: no new event
-        kinds = list(AutomationEvent.objects.filter(kind__startswith="payment.").values_list("kind", flat=True).order_by("pk"))
-        self.assertEqual(kinds, ["payment.receipt_uploaded", "payment.succeeded"])
-        payload = AutomationEvent.objects.get(kind="payment.succeeded").payload
-        self.assertNotIn("customer_email", json.dumps(payload))
+    def test_no_payment_events_or_pages(self):
+        from django.urls import NoReverseMatch
+
+        with self.assertRaises(NoReverseMatch):
+            reverse("founder:finance")
+        self.assertFalse(AutomationEvent.objects.filter(kind__startswith="payment.").exists())
 
     def test_payloads_have_no_personal_data(self):
         user = User.objects.create_user("newbie", email="newbie@example.com", password="pw")

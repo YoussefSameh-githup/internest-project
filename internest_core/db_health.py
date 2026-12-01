@@ -14,7 +14,7 @@ def _hot_queries():
     """(name, queryset) for the lookups that run on every busy page or job. Ids are placeholders: plans don't need data."""
     from internest_skills.models import ChallengeAttempt, StudentSkill
     from internest_skills.review import pending_queue
-    from internest_startups.models import HiringPass, ProUpgradeRequest, ScreeningSubmission
+    from internest_startups.models import ScreeningSubmission
     from internest_startups.talent import pool_queryset
 
     from .models import (
@@ -36,8 +36,6 @@ def _hot_queries():
         ("talent pool", pool_queryset({})),
         ("assessment review queue", pending_queue()),
         ("a skill's attempts", ChallengeAttempt.objects.filter(student_skill_id=1).order_by("-started_at")),
-        ("company's open orders", ProUpgradeRequest.objects.filter(partner_id=1, status__in=ProUpgradeRequest.OPEN_STATUSES)),
-        ("company's active passes", HiringPass.objects.filter(partner_id=1, expires_at__gt=now)),
         ("screening submission of an application", ScreeningSubmission.objects.filter(application_id=1)),
         ("posts this month", PartnerInternshipSubmission.objects.filter(partner_id=1, submission_date__gte=now - timedelta(days=30))),
         ("latest verification code", EmailVerification.objects.filter(

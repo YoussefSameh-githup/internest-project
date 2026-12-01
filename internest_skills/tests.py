@@ -19,7 +19,7 @@ from internest_core.models import (
 from . import challenge as engine
 from .extraction import extract_skills
 from .integrity import analyze_typing
-from .models import ChallengeAttempt, ChallengeItem, EmployerSubscription, Skill, SkillProfile, StudentSkill
+from .models import ChallengeAttempt, ChallengeItem, Skill, SkillProfile, StudentSkill
 from .permissions import skill_view_role
 from .recommendations import recommendations_for
 
@@ -50,8 +50,8 @@ class Base(TestCase):
         cls.uni = PartnerProfile.objects.create(user=cls.uni_user, company_name="Cairo Uni", partner_code="U1",
                                                 is_academic=True, is_fully_verified=True)
         cls.pro_user = User.objects.create_user("pro", password="pw")
-        cls.pro = PartnerProfile.objects.create(user=cls.pro_user, company_name="ProCo", partner_code="P1")
-        EmployerSubscription.objects.create(partner=cls.pro, plan=EmployerSubscription.PLAN_PRO)
+        # "pro" = a company our team verified (full hiring features, free); "free" = a company not verified yet.
+        cls.pro = PartnerProfile.objects.create(user=cls.pro_user, company_name="ProCo", partner_code="P1", is_fully_verified=True)
         cls.free_user = User.objects.create_user("free", password="pw")
         cls.free = PartnerProfile.objects.create(user=cls.free_user, company_name="FreeCo", partner_code="F1")
         from internest_startups.models import CompanyProfile  # startups must have completed onboarding
@@ -230,17 +230,16 @@ class AccessControlTests(Base):
         self._forward(self.free, self.student)
         self.assertEqual(skill_view_role(self.student_user, self.student), "self")
         self.assertEqual(skill_view_role(self.uni_user, self.student), "university")
-        self.assertEqual(skill_view_role(self.pro_user, self.student), "employer_pro")
+        self.assertEqual(skill_view_role(self.pro_user, self.student), "employer")
         self.assertIsNone(skill_view_role(self.free_user, self.student))
         self.assertIsNone(skill_view_role(self.other_user, self.student))
         self.assertIsNone(skill_view_role(self.uni_user, self.other_student))  # not affiliated
         self.assertIsNone(skill_view_role(self.pro_user, self.other_student))  # never applied
 
-    def test_expired_pro_loses_access(self):
+    def test_paused_verification_loses_access(self):
         self._forward(self.pro, self.student)
-        self.pro.subscription.valid_until = timezone.now().date() - timedelta(days=1)
-        self.pro.subscription.save()
-        self.assertIsNone(skill_view_role(self.pro_user, self.student))
+        PartnerProfile.objects.filter(pk=self.pro.pk).update(is_fully_verified=False)
+        self.assertIsNone(skill_view_role(User.objects.get(pk=self.pro_user.pk), self.student))  # a fresh request's user
 
     def test_report_views(self):
         self._forward(self.pro, self.student)
@@ -251,7 +250,8 @@ class AccessControlTests(Base):
         self.client.force_login(self.free_user)
         resp = self.client.get(url)
         self.assertEqual(resp.status_code, 403)
-        self.assertContains(resp, "Detailed skill reports need a Hiring Pass", status_code=403)
+        self.assertContains(resp, "This skill report isn't available to your account", status_code=403)
+        self.assertNotContains(resp, "Hiring Pass", status_code=403)
 
     def test_university_dashboard_only_for_verified_university(self):
         SkillProfile.objects.create(student=self.student, partner_university=self.uni)

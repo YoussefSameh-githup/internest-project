@@ -38,7 +38,7 @@ class ScreeningTaskForm(forms.ModelForm):
         if mode != self.MODE_FULL:  # answers exist: what is scored and how must not change under the applicants
             for name in ("criteria_text", "pass_mark", "deliverable"):
                 self.fields[name].disabled = True
-        if mode == self.MODE_RELAX:  # no paid access any more: the company can only make the task easier to meet
+        if mode == self.MODE_RELAX:  # verification paused: the company can only make the task easier to meet
             for name in ("title", "instructions"):
                 self.fields[name].disabled = True
 
@@ -89,13 +89,13 @@ def _own_internship(request, internship_id):
 def screening_task_edit(request, internship_id):
     partner, internship = _own_internship(request, internship_id)
     task = screening.task_for(internship)
-    paid = screening.can_manage(partner, internship)
-    if not paid and task is None:
-        messages.warning(request, _("Screening tasks come with a Hiring Pass for this opportunity."))
-        return redirect("startup_upgrade")
+    allowed = screening.can_manage(partner, internship)
+    if not allowed and task is None:
+        messages.warning(request, _("Screening tasks open once our team verifies your company."))
+        return redirect("partner_dashboard_section", section="applicants")
     locked = bool(task and task.submissions.exists())
-    # Without paid access an existing task can still be relaxed (made optional, more time), so nobody is stuck behind it.
-    mode = ScreeningTaskForm.MODE_RELAX if not paid else (ScreeningTaskForm.MODE_LOCKED if locked else ScreeningTaskForm.MODE_FULL)
+    # Verification paused: an existing task can still be relaxed (made optional, more time), so nobody is stuck behind it.
+    mode = ScreeningTaskForm.MODE_RELAX if not allowed else (ScreeningTaskForm.MODE_LOCKED if locked else ScreeningTaskForm.MODE_FULL)
     if request.method == "POST" and request.POST.get("delete"):
         if task and mode == ScreeningTaskForm.MODE_FULL:
             task.delete()
@@ -152,8 +152,8 @@ def screening_score(request, app_id):
     submission = screening.submission_for(app)
     if submission is None:
         raise Http404
-    if not screening.can_manage(partner, app.internship):  # audit L5: scoring is a paid feature of THIS opportunity
-        messages.error(request, _("Scoring screening answers comes with a Hiring Pass for this opportunity. "
+    if not screening.can_manage(partner, app.internship):  # audit L5: verified company, THIS opportunity is its own
+        messages.error(request, _("Scoring screening answers opens once our team verifies your company. "
                                   "You can still make the task optional."))
         return redirect("partner_applicant", app_id=app.pk)
     points = {k.removeprefix("points_"): v for k, v in request.POST.items() if k.startswith("points_")}

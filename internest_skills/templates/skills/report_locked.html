@@ -1,0 +1,17 @@
+{% extends 'internship/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Skill report" %} — Internest{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container-narrow">
+        <div class="card card--brand text-center">
+            <i class="bi bi-shield-lock" style="font-size: 3rem;" aria-hidden="true"></i>
+            <h2 class="mt-3">{% trans "This skill report isn't available to your account" %}</h2>
+            <p>{% trans "Verified companies see the full skill report of candidates who applied to one of their opportunities. If your company is still under review, the report opens once our team verifies it." %}</p>
+            <a href="{% url 'partner_dashboard' %}" class="btn btn--white mt-3">{% trans "Back to dashboard" %}</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

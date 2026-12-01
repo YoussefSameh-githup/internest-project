@@ -2,15 +2,15 @@
 
     StudentJourney        signup → email code → gate → complete profile → browse → apply with consent → track → export
     FreeCompanyJourney    register → company profile → admin approval → post → admin publish → applicant → shortlist
-                          → CV unlocks → plans page → close with 0 applicants restores the free post
-    PaidCompanyJourney    checkout with a receipt → admin activates → Talent Pool → invite → accept → complete
+                          → CV unlocks → monthly post limit (no payment anywhere) → close with 0 applicants restores the post
+    VerifiedCompanyHiring  unverified: numbers only → admin approval → Talent Pool (free) → invite → accept → complete
                           → public experience-letter check
     UniversityJourney     partner dashboard + skills dashboard
     AdminJourney          every registered admin changelist and add form renders; review queue; security log
     SmokeCrawl            every named GET page, for every role, in Arabic and English: never a server error
 
-Where a step needs something only a human or a provider can do (a passed timed assessment, a real payment), the
-test sets that one fact in the database and says so; every other step goes through the same URLs a browser uses.
+Where a step needs something only a human can do (a passed timed assessment), the test sets that one fact in the
+database and says so; every other step goes through the same URLs a browser uses.
 """
 import io
 import os
@@ -34,7 +34,7 @@ from internest_startups.models import CompanyProfile, ProUpgradeRequest
 
 from .models import (
     Application, EmailVerification, GigExperience, Internship, PartnerInternshipSubmission, PartnerProfile,
-    SecurityEvent, StudentProfile,
+    StudentProfile,
 )
 
 MEDIA = tempfile.mkdtemp()
@@ -188,10 +188,12 @@ class FreeCompanyJourney(E2EBase):
         self.assertTrue(Internship.objects.open().filter(pk=job.pk).exists())
         self.assertContains(c.get(reverse("partner_dashboard")), "Frontend gig")
 
-        # a second post in the same month goes to the plans page
-        r = c.get(reverse("partner_submit_internship"))
-        self.assertRedirects(r, reverse("partner_dashboard") + "?upsell=limit", fetch_redirect_response=False)
-        self.assertEqual(c.get(reverse("startup_upgrade")).status_code, 200)
+        # a second post in the same month waits for next month: nothing to buy, no plans page
+        r = c.get(reverse("partner_submit_internship"), follow=True)
+        self.assertRedirects(r, reverse("partner_dashboard"))
+        self.assertContains(r, "You&#x27;ve used this month&#x27;s opportunity post.")
+        self.assertNotContains(r, "Hiring Pass")
+        self.assertEqual(c.get("/startups/upgrade/").status_code, 404)
 
         student = self.client_class()
         user, profile = self.ready_student()
@@ -223,37 +225,22 @@ class FreeCompanyJourney(E2EBase):
         self.assertEqual(c.get(reverse("partner_submit_internship")).status_code, 200)  # the free post is back
         second = self.publish(c, partner, "Second empty post")
         c.post(reverse("partner_close_opportunity", args=[second.pk]))
-        self.assertRedirects(c.get(reverse("partner_submit_internship")), reverse("partner_dashboard") + "?upsell=limit",
+        self.assertRedirects(c.get(reverse("partner_submit_internship")), reverse("partner_dashboard"),
                              fetch_redirect_response=False)  # restored once a month, not every time
 
 
-class PaidCompanyJourney(E2EBase):
-    def test_pay_activate_talent_pool_invite_hire_and_letter(self):
+class VerifiedCompanyHiring(E2EBase):
+    def test_free_talent_pool_invite_hire_and_letter(self):
         c = self.client
         partner = self.company(c)
-        self.approve_company(partner)
-        job = self.publish(c, partner)
-        pool = c.get(reverse("talent_pool"))  # no pass yet: the anonymised preview, not the pool
+        pool = c.get(reverse("talent_pool"))  # not verified yet: live numbers only, never a candidate
         self.assertEqual(pool.status_code, 302)
         self.assertIn(reverse("talent_pool_preview"), pool.url)
+        self.assertNotContains(c.get(reverse("talent_pool_preview")), "Hiring Pass")
 
-        order_form = {"customer_name": "Mona Adel", "customer_email": "mona@startupx.io", "customer_phone": "01000000000",
-                      "accept_terms": "on", "internship": job.pk, "payment_reference": "IP-123"}
-        fake = c.post(reverse("checkout"), {**order_form, "payment_proof": SimpleUploadedFile("r.png", b"MZ exe", "image/png")})
-        self.assertEqual(fake.status_code, 200)  # the form comes back with the error
-        self.assertContains(fake, "doesn&#x27;t match its type")
-        self.assertFalse(ProUpgradeRequest.objects.filter(partner=partner).exists())  # no order from a fake receipt
-
-        r = c.post(reverse("checkout"), {**order_form, "payment_proof": SimpleUploadedFile("receipt.png", PNG, "image/png")})
-        self.assertEqual(r.status_code, 302)
-        order = ProUpgradeRequest.objects.get(partner=partner)
-        self.assertEqual(order.status, ProUpgradeRequest.STATUS_VERIFYING)  # never active before a human checks it
-        self.assertRegex(order.payment_proof.name, r"^payment_proofs/[0-9a-f]{32}\.png$")
-
-        admin_action(self.admin, "internest_startups.proupgraderequest", "activate_requests", [order.pk])
-        order.refresh_from_db()
-        self.assertEqual(order.status, ProUpgradeRequest.STATUS_ACTIVE)
-        self.assertTrue(SecurityEvent.objects.filter(action="order_activated", target=f"order:{order.pk}").exists())
+        self.approve_company(partner)  # verification is the only gate: nothing is paid
+        job = self.publish(c, partner)
+        self.assertFalse(ProUpgradeRequest.objects.exists())
 
         user, profile = self.ready_student()
         rust, _ = Skill.objects.get_or_create(slug="e2e-rust", defaults={"name": "Rust", "is_active": True})
@@ -399,7 +386,7 @@ def _named_patterns(resolver=None, prefix=""):
 
 SKIP = {"serve_media", "robots", "sitemap", "healthz", "async_task_status", "async_task_cancel", "logout",
         "skills_api_next", "skills_api_answer", "skills_api_event", "cv_builder_pdf", "experience_letter",
-        "lounge_thread_poll", "checkout_return", "social_start"}
+        "lounge_thread_poll", "social_start"}
 
 
 class SmokeCrawl(E2EBase):
@@ -462,10 +449,10 @@ class SmokeCrawl(E2EBase):
         # Permission matrix: who must NOT get a page (anything but 200 is fine: login redirect, 403, 404, 405).
         forbidden = {
             "anonymous": ["profile", "my_applications", "skills_hub", "student_dashboard", "cv_builder", "account_delete",
-                          "partner_dashboard", "partner_applicant", "partner_applicant_cv", "talent_pool", "checkout",
-                          "skills_review_queue", "lounge_feed", "startup_upgrade"],
-            "student": ["partner_dashboard", "partner_applicant", "partner_applicant_cv", "talent_pool", "checkout",
-                        "startup_upgrade", "skills_review_queue", "skills_university_dashboard", "lounge_feed"],
+                          "partner_dashboard", "partner_applicant", "partner_applicant_cv", "talent_pool",
+                          "skills_review_queue", "lounge_feed"],
+            "student": ["partner_dashboard", "partner_applicant", "partner_applicant_cv", "talent_pool",
+                        "skills_review_queue", "skills_university_dashboard", "lounge_feed"],
             "company": ["profile", "my_applications", "skills_hub", "cv_builder", "account_delete", "skills_review_queue",
                         "skills_university_dashboard"],
         }

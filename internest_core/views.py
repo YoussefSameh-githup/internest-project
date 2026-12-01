@@ -8,7 +8,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
-from django.db.models import Case, Count, F, IntegerField, Q, Value, When
+from django.db.models import Count, F, Q
 from django.core.paginator import Paginator
 from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
@@ -21,9 +21,9 @@ from django.utils.translation import gettext as _
 
 from internest_skills.matching import bulk_match_scores, skill_match
 from internest_startups.gate import posting_block_reason
-from internest_startups.entitlements import current_pass, is_legacy_pro
-from internest_startups.journey import employer_journey
-from internest_startups.tiers import FREE_POSTS_PER_MONTH, is_pro, monthly_quota_reached, posts_this_month
+from internest_startups.entitlements import covers, has_hiring_access
+from internest_startups.journey import employer_journey, next_post_date
+from internest_startups.tiers import POSTS_PER_MONTH, monthly_quota_reached, posts_this_month
 
 from .email_helpers import issue_and_send_verification as _issue_and_send_verification
 from .email_helpers import notify_shortlisted
@@ -70,8 +70,8 @@ def serve_protected_media(request, filepath: str):
         raise Http404()  # use /verify/<uuid>/letter.pdf
     if folder.startswith(("freelance_proofs/", "skill_certificates/")) and not _can_view_evidence(request.user, path):
         raise Http404()  # verification evidence: the student and reviewers only
-    if folder.startswith("payment_proofs/") and not (request.user.is_staff or _owns_payment_proof(request.user, path)):
-        raise Http404()  # payment receipts: the paying company and staff only
+    if folder.startswith("payment_proofs/") and not request.user.is_staff:
+        raise Http404()  # retired company-payment receipts (historical records): staff only
     media_root = os.path.realpath(settings.MEDIA_ROOT)
     absolute = os.path.realpath(os.path.join(media_root, *path.split("/")))
     if not absolute.startswith(media_root + os.sep) and absolute != media_root:
@@ -138,11 +138,6 @@ def _can_view_evidence(user, path):
     return model.objects.filter(**{field: path, "student__user": user}).exists()
 
 
-def _owns_payment_proof(user, path):
-    from internest_startups.models import ProUpgradeRequest
-    return ProUpgradeRequest.objects.filter(payment_proof=path, partner__user=user).exists()
-
-
 def _whatsapp_number(phone):
     """Egyptian-friendly wa.me number: 01xxxxxxxxx → 201xxxxxxxxx; None if unusable."""
     digits = "".join(ch for ch in (phone or "") if ch.isdigit())
@@ -177,7 +172,7 @@ def get_user_context(request):
 @login_required
 @require_POST
 def student_notice_view(request, key):
-    """Act on an in-app notice: `dismiss`, or `hide_from_pool` (turn Talent Pool visibility off, then dismiss)."""
+    """Dismiss an in-app notice (internest_core.notices)."""
     from django.utils.http import url_has_allowed_host_and_scheme
 
     from . import notices
@@ -185,10 +180,6 @@ def student_notice_view(request, key):
     profile = _get_student_profile(request.user)
     if profile is None or key not in notices.KNOWN:
         raise Http404()
-    if request.POST.get("action") == "hide_from_pool" and key == notices.TALENT_POOL_SUMMARY and profile.talent_pool_visible:
-        profile.talent_pool_visible = False
-        profile.save(update_fields=["talent_pool_visible"])
-        messages.success(request, _("You are no longer shown in the Talent Pool. You can turn it back on from your profile."))
     notices.dismiss(profile, key)
     nxt = request.POST.get("next", "")
     if not url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
@@ -367,16 +358,11 @@ def internship_list(request):
     major = request.GET.get("major", "").strip()
     mode = request.GET.get("mode", "")
 
-    today = timezone.now().date()
-    pro_partner = Q(partner__subscription__plan="pro") & (
-        Q(partner__subscription__valid_until__isnull=True) | Q(partner__subscription__valid_until__gte=today))
     internships = (
         Internship.objects.open()  # active AND deadline not passed: expired posts disappear the next day
-        .select_related("partner", "partner__subscription")
+        .select_related("partner")
         .prefetch_related("required_skills")
-        # Pro perk: priority placement at the top of the list.
-        .annotate(pro_rank=Case(When(pro_partner, then=Value(1)), default=Value(0), output_field=IntegerField()))
-        .order_by("-pro_rank", "-deadline", "-pk")
+        .order_by("-deadline", "-pk")
     )
 
     if query:
@@ -425,7 +411,7 @@ def internship_list(request):
 
 def internship_detail_view(request, pk):
     internship = get_object_or_404(
-        Internship.objects.select_related("partner", "partner__subscription"),
+        Internship.objects.select_related("partner"),
         pk=pk,
     )
     context = get_user_context(request)
@@ -678,7 +664,6 @@ def partner_dashboard_view(request, section="overview"):
     month_posts = posts_this_month(partner_profile)  # counted once, used for the quota too
 
     active_opportunities = published_internships.open().count()
-    paid = is_pro(partner_profile)
     quota_reached = monthly_quota_reached(partner_profile, posts=month_posts)
     context = get_user_context(request)
     context.update({
@@ -688,18 +673,12 @@ def partner_dashboard_view(request, section="overview"):
         "applicant_count": active_applications(partner_profile).count(),
         "active_opportunities": active_opportunities,
         "posting_block": posting_block,
-        "is_pro": paid,
-        "legacy_pro": is_legacy_pro(partner_profile),
-        "current_pass": current_pass(partner_profile),  # from the same memo as is_pro: no extra query
-        # The journey is for free startups only: universities and paying companies don't pay its queries.
-        "journey": None if (paid or partner_profile.is_academic) else employer_journey(
-            partner_profile, active_opportunities=active_opportunities, quota_reached=quota_reached),
+        "hiring_access": has_hiring_access(partner_profile),  # verified company: Talent Pool, scores, screening tasks
+        "journey": employer_journey(partner_profile, active_opportunities=active_opportunities, quota_reached=quota_reached),
         "quota_reached": quota_reached,
         "posts_this_month": month_posts,
-        "free_posts_limit": FREE_POSTS_PER_MONTH,
-        "upsell_open": request.GET.get("upsell") == "limit",
-        # The post card at the monthly limit opens the modal: it must say why (a pass does not add posts).
-        "upsell_reason": request.GET.get("upsell") or ("limit" if quota_reached else ""),
+        "posts_limit": POSTS_PER_MONTH,
+        "next_post_date": next_post_date() if quota_reached else None,
         "profile_url": reverse("partner_profile") if partner_profile.is_academic else reverse("startup_company_profile"),
         "profile_edit_url": reverse("partner_profile") if partner_profile.is_academic else reverse("startup_company_profile_edit"),
         "internship_submissions": internship_submissions,
@@ -753,8 +732,12 @@ def partner_submit_internship(request):
     if block:
         messages.error(request, block)
         return redirect("partner_dashboard")
-    if monthly_quota_reached(partner_profile):  # Free tier: 1 opportunity / month → upsell
-        return redirect(reverse("partner_dashboard") + "?upsell=limit")
+    if monthly_quota_reached(partner_profile):  # supply rule: POSTS_PER_MONTH per company, nothing to buy
+        from django.utils.formats import date_format
+
+        messages.info(request, _("You've used this month's opportunity post. You can post a new one on %(date)s.")
+                      % {"date": date_format(next_post_date())})
+        return redirect("partner_dashboard")
 
     if request.method == "POST":
         form = PartnerInternshipForm(request.POST)
@@ -1134,15 +1117,13 @@ def _partner_application_or_404(request, app_id):
 @login_required
 def partner_applicant_view(request, app_id):
     """Startup opens an applicant: the student's status moves Submitted → Under review."""
-    from internest_startups.entitlements import covers
-
     partner, app = _partner_application_or_404(request, app_id)
     app.mark_viewed()
     student = getattr(app.applicant, "studentprofile", None)
     context = get_user_context(request)
     context.update({
         "partner": partner, "app": app, "student": student,
-        "is_pro": covers(partner, app.internship),  # full scores only for opportunities with paid access
+        "full_scores": covers(partner, app.internship),  # verified company, own opportunity
         "verified_skills": student.skills.filter(status="verified").select_related("skill") if student else [],
         "unlocked": app.contact_unlocked,
         "experience": getattr(app, "experience", None),

@@ -12,7 +12,7 @@
         <p class="sc__intro">{% blocktrans with title=internship.title %}A short, real task every applicant to "{{ title }}" completes before you shortlist them. You score it against your own criteria.{% endblocktrans %}</p>
 
         {% if relax_only %}
-            <p class="sc__note"><i class="bi bi-info-circle" aria-hidden="true"></i> {% trans "Your Hiring Pass for this opportunity has ended. You can still make the task optional or give applicants more time; other changes need a pass." %}</p>
+            <p class="sc__note"><i class="bi bi-info-circle" aria-hidden="true"></i> {% trans "Your company's verification is paused. You can still make the task optional or give applicants more time; other changes open once our team verifies your company again." %}</p>
         {% elif locked %}
             <p class="sc__note"><i class="bi bi-lock" aria-hidden="true"></i> {% trans "Applicants have already submitted answers, so the criteria and pass mark are locked to keep scoring fair. You can still edit the wording of the instructions." %}</p>
         {% endif %}

@@ -4,7 +4,7 @@ from django import template
 from django.db import DatabaseError
 
 from ..models import StudentSkill
-from ..permissions import is_pro_employer, is_verified_university, is_student_role, skill_view_role
+from ..permissions import is_verified_university, is_student_role, skill_view_role
 
 register = template.Library()
 logger = logging.getLogger(__name__)
@@ -30,11 +30,6 @@ def skills_profile_card(context, student):
 @register.simple_tag
 def can_view_skills(user, student):
     return skill_view_role(user, student) is not None
-
-
-@register.simple_tag
-def partner_is_pro(partner):
-    return is_pro_employer(partner)
 
 
 @register.simple_tag

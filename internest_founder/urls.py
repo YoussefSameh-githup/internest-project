@@ -14,7 +14,6 @@ urlpatterns = [
     path("internships/", views.internships, name="internships"),
     path("internships/<int:pk>/active/", views.internship_set_active, name="internship_set_active"),
     path("applications/", views.applications, name="applications"),
-    path("finance/", views.finance, name="finance"),
     path("analytics/", views.analytics, name="analytics"),
     path("system/", views.system, name="system"),
     path("performance/", views.performance, name="performance"),

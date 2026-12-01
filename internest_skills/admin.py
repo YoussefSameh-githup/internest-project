@@ -101,10 +101,19 @@ class SkillProfileAdmin(ModelAdmin):
 
 @admin.register(EmployerSubscription)
 class EmployerSubscriptionAdmin(ModelAdmin):
-    list_display = ("partner", "plan_col", "valid_until")
-    list_filter = ("plan", "valid_until")
-    plan_col = status_badge("plan", {"pro": OK, "free": None}, _("Plan"))
-    search_fields = ("partner__company_name",)
+    """Retired legacy Pro subscriptions (company payments were removed): read-only historical records."""
+
+    list_display = ("partner", "plan", "valid_until")
+    actions = None
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 from .models import SkillRelation  # noqa: E402

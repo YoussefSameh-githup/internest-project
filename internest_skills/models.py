@@ -342,6 +342,9 @@ class ChallengeResponse(models.Model):
 
 
 class EmployerSubscription(models.Model):
+    """Retired: legacy paid "Internest Pro" subscription. Grants nothing any more; historical record only, kept until the
+    owner approves the payment cleanup migration that drops it."""
+
     PLAN_FREE = "free"
     PLAN_PRO = "pro"
     PLAN_CHOICES = [(PLAN_FREE, "Free"), (PLAN_PRO, "Internest Pro")]
@@ -352,12 +355,6 @@ class EmployerSubscription(models.Model):
 
     def __str__(self):
         return f"{self.partner} · {self.get_plan_display()}"
-
-    @property
-    def is_pro_active(self):
-        if self.plan != self.PLAN_PRO:
-            return False
-        return self.valid_until is None or self.valid_until >= timezone.now().date()
 
 
 class SkillRelation(models.Model):

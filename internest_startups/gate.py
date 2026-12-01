@@ -65,15 +65,15 @@ class CompanyProfileGateMiddleware:
             return False
 
 
-def pro_company_required(view):
-    """Companies with paid access (Hiring Pass or legacy Pro) only. Others go to the free anonymous preview; non-startups get a 404."""
+def verified_company_required(view):
+    """Verified companies only (no payment involved). Unverified companies go to the anonymous preview; non-companies get a 404."""
     from functools import wraps
 
     from django.contrib import messages
     from django.contrib.auth.decorators import login_required
     from django.http import Http404
 
-    from .tiers import is_pro
+    from .entitlements import has_hiring_access
 
     @login_required
     @wraps(view)
@@ -81,8 +81,8 @@ def pro_company_required(view):
         partner = startup_partner(request.user)
         if partner is None:
             raise Http404
-        if not is_pro(partner):
-            messages.warning(request, _("The full Talent Pool search needs a Hiring Pass."))
+        if not has_hiring_access(partner):
+            messages.warning(request, _("The full Talent Pool opens once our team verifies your company."))
             return redirect("talent_pool_preview")
         request.partner = partner
         return view(request, *args, **kwargs)

@@ -16,6 +16,18 @@ from internest_core.models import PartnerInternshipSubmission, PartnerProfile
 from .admin import PendingCompanyProfileAdmin, approve_startups
 from .models import CompanyProfile, PendingCompanyProfile
 
+
+def make_company(name, verified=True):
+    """A company account with a complete profile (verified by our team unless `verified=False`)."""
+    user = User.objects.create_user(name, password="pw")
+    partner = PartnerProfile.objects.create(user=user, company_name=name, partner_code=name[:10].upper(), is_fully_verified=verified,
+                                            official_email=f"hi@{name}.io", official_website=f"https://{name}.io",
+                                            linkedin_url="https://linkedin.com/x", country_of_registration="EG")
+    CompanyProfile.objects.create(partner=partner, industry="software", founded_year=2022, description="d", founder_email=f"f@{name}.io")
+    partner.calculate_completion()
+    partner.refresh_from_db()
+    return user, partner
+
 SIGNUP = {"full_name": "Mona Adel", "email": "Mona@StartupX.io", "password1": "Str0ng-pass-2026!", "password2": "Str0ng-pass-2026!"}
 PROFILE = {
     "company_name": "StartupX", "official_email": "contact@startupx.io", "founder_email": "mona@startupx.io",
@@ -274,8 +286,8 @@ class ProfileShowcaseAndDashboardTests(OnboardingBase):
         self.assertEqual(page.context["pending_count"], 1)
 
 
-class ProTierTests(OnboardingBase):
-    """BMC tier model: Free = 1 opportunity/month, Pro = unlimited; promo codes; gold badge only for Pro."""
+class PostingQuotaTests(OnboardingBase):
+    """Companies are free: one opportunity post a month (a supply rule, nothing to buy), no paid badge or pinning."""
 
     def setUp(self):
         super().setUp()
@@ -289,25 +301,19 @@ class ProTierTests(OnboardingBase):
     def _count(self):
         return PartnerInternshipSubmission.objects.filter(partner=self.partner()).count()
 
-    def _make_pro(self):
-        from .tiers import activate_pro
-        activate_pro(self.partner())
-
-    # --- posting limits ---------------------------------------------------------
-    def test_free_tier_blocked_at_second_post_with_upsell(self):
+    def test_second_post_waits_for_next_month_without_upsell(self):
         self._post("First")
         self.assertEqual(self._count(), 1)
         resp = self._post("Second")
         self.assertEqual(self._count(), 1)
-        self.assertEqual(resp.url, reverse("partner_dashboard") + "?upsell=limit")
+        self.assertEqual(resp.url, reverse("partner_dashboard"))
         page = self.client.get(resp.url)
-        self.assertContains(page, 'id="upsell-dialog"')
-        self.assertContains(page, "data-autoopen")
-        self.assertContains(page, "You've reached this month's limit")
-        self.assertContains(page, "See the Hiring Pass")
-        self.assertContains(page, "1/1 used this month")
+        self.assertContains(page, "You&#x27;ve used this month&#x27;s opportunity post.")
+        self.assertContains(page, "Next post opens on")
+        for text in ('id="upsell-dialog"', "Hiring Pass", "Unlimited with Pro"):
+            self.assertNotContains(page, text)
 
-    def test_free_quota_resets_monthly_and_ignores_rejected(self):
+    def test_quota_resets_monthly_and_ignores_rejected(self):
         from datetime import timedelta as td
         self._post("Old")
         PartnerInternshipSubmission.objects.update(submission_date=timezone.now() - td(days=40))
@@ -316,81 +322,16 @@ class ProTierTests(OnboardingBase):
         PartnerInternshipSubmission.objects.filter(title="This month").update(status="Rejected")
         self._post("Retry")
         self.assertEqual(self._count(), 3)
+        self.assertContains(self.client.get(reverse("partner_dashboard")), "Next post opens on")  # 1 of 1 used this month
 
-    def test_pro_tier_unlimited_posts(self):
-        self._make_pro()
-        for i in range(4):
-            self._post(f"Role {i}")
-        self.assertEqual(self._count(), 4)
-        page = self.client.get(reverse("partner_dashboard"))
-        self.assertNotContains(page, 'id="upsell-dialog"')
-        self.assertContains(page, "Unlimited with Pro")
+    def test_no_paid_badge_anywhere(self):
+        from internest_skills.models import EmployerSubscription
 
-    # --- promo codes & checkout -------------------------------------------------
-    def test_promo_code_application_and_validation(self):
-        from .models import PromoCode
-        from internest_core.models import Internship
-
-        Internship.objects.create(partner=self.partner(), title="Role", description="d", location="Cairo", required_majors="any",
-                                  deadline=timezone.now().date() + timedelta(days=10))  # the promo box shows once a pass can be bought
-        page = self.client.get(reverse("startup_upgrade"))
-        self.assertContains(page, "500 EGP")
-        self.client.post(reverse("startup_upgrade"), {"action": "apply", "promo_code": "startup50"})
-        page = self.client.get(reverse("startup_upgrade"))
-        self.assertEqual(page.context["quote"]["final_price"], 250)
-        self.assertContains(page, "250 EGP")
-        self.assertContains(page, "STARTUP50")
-
-        for code, setup in (("NOPE", None),
-                            ("OLD10", dict(discount_percent=10, valid_until=timezone.now().date() - timedelta(days=1))),
-                            ("USEDUP", dict(discount_percent=10, max_uses=1, times_used=1)),
-                            ("OFF", dict(discount_percent=10, is_active=False))):
-            if setup:
-                PromoCode.objects.create(code=code, **setup)
-            self.client.post(reverse("startup_upgrade"), {"action": "remove"})
-            resp = self.client.post(reverse("startup_upgrade"), {"action": "apply", "promo_code": code}, follow=True)
-            self.assertContains(resp, "This promo code is invalid or has expired.")
-            self.assertEqual(resp.context["quote"]["final_price"], 500)
-
-    def test_admin_activation_of_a_pass_order_counts_the_promo_once(self):
-        from django.contrib.admin.sites import AdminSite
-
-        from internest_core.models import Internship
-
-        from .admin import ProUpgradeRequestAdmin, activate_requests
-        from .models import PromoCode, ProUpgradeRequest
-        from .pricing import pass_quote
-        from .tiers import is_pro
-
-        role = Internship.objects.create(partner=self.partner(), title="Role", description="d", location="Cairo", required_majors="any",
-                                         deadline=timezone.now().date() + timedelta(days=10))
-        promo = PromoCode.objects.get(code="EGYPT2026")
-        q = pass_quote("EGP", promo)
-        ProUpgradeRequest.objects.create(partner=self.partner(), product="hiring_pass", internship=role, list_price=q["list_price"],
-                                         promo_code=promo, discount_percent=q["discount_percent"], final_price=q["final_price"])
-        self.assertEqual((q["final_price"], q["discount_percent"]), (400, 20))
-        self.assertFalse(is_pro(self.partner()))  # nothing before payment
-
-        request = RequestFactory().post("/admin/")
-        request.user = User.objects.get(username="root")
-        request.session = {}
-        request._messages = FallbackStorage(request)
-        for _ in range(2):  # a double click activates once
-            activate_requests(ProUpgradeRequestAdmin(ProUpgradeRequest, AdminSite()), request, ProUpgradeRequest.objects.all())
-        partner = self.partner()
-        self.assertTrue(is_pro(partner))
-        self.assertEqual(partner.hiring_passes.count(), 1)
-        self.assertEqual(PromoCode.objects.get(code="EGYPT2026").times_used, 1)
-
-    # --- badges & Founders Network UI ------------------------------------------
-    def test_gold_badge_only_for_pro(self):
+        EmployerSubscription.objects.create(partner=self.partner(), plan="pro")  # a retired legacy row changes nothing
         self.client.post(reverse("lounge_feed"), {"title": "Hello founders", "body": "First post here", "category": "advice"})
         for url in (reverse("lounge_feed"), reverse("partner_dashboard"), reverse("startup_company_profile")):
-            self.assertNotContains(self.client.get(url), "👑 Pro Verified", msg_prefix=url)
-        self.assertContains(self.client.get(reverse("lounge_feed")), 'class="nw-verified"')  # free + verified → green check
-        self._make_pro()
-        for url in (reverse("lounge_feed"), reverse("partner_dashboard"), reverse("startup_company_profile")):
-            self.assertContains(self.client.get(url), "👑 Pro Verified", msg_prefix=url)
+            self.assertNotContains(self.client.get(url), "Pro Verified", msg_prefix=url)
+        self.assertContains(self.client.get(reverse("lounge_feed")), 'class="nw-verified"')  # verified → green check
 
     def test_founders_network_feed_ui(self):
         self.client.post(reverse("lounge_feed"), {"title": "Pricing advice", "body": "How do you price B2B SaaS?", "category": "advice"})
@@ -401,21 +342,24 @@ class ProTierTests(OnboardingBase):
         self.assertNotContains(page, 'class="ch-error"')
         self.assertContains(page, 'class="nw-thread ch-thread"')
         self.assertContains(page, 'class="nw-tag"')
+        self.assertContains(page, "Up to 3 posts per hour")
         resp = self.client.post(reverse("lounge_feed"), {"body": ""})  # errors show inside the composer
         self.assertContains(resp, 'class="ch-error"')
         self.client.cookies["internest_lang"] = "ar"
         self.assertContains(self.client.get(reverse("lounge_feed")), "شبكة رواد الأعمال")
 
-    def test_pro_posts_are_pinned_to_top(self):
+    def test_newest_post_first_for_everyone(self):
         from internest_lounge.models import LoungePost
+        from internest_skills.models import EmployerSubscription
+
         other = User.objects.create_user("free2", password="pw")
         free = PartnerProfile.objects.create(user=other, company_name="FreeCo2", partner_code="F2", is_fully_verified=True)
         CompanyProfile.objects.create(partner=free, industry="software", founded_year=2022, description="x")
-        self._make_pro()
-        LoungePost.objects.create(author=self.partner(), title="Pro post", body="a", body_fingerprint="1")
-        LoungePost.objects.create(author=free, title="Newer free post", body="b", body_fingerprint="2")
+        EmployerSubscription.objects.create(partner=self.partner(), plan="pro")
+        LoungePost.objects.create(author=self.partner(), title="Older post", body="a", body_fingerprint="1")
+        LoungePost.objects.create(author=free, title="Newer post", body="b", body_fingerprint="2")
         titles = [p.title for p in self.client.get(reverse("lounge_feed")).context["page"]]
-        self.assertEqual(titles[0], "Pro post")
+        self.assertEqual(titles[0], "Newer post")
 
 
 class DashboardGridAndShowcaseDesignTests(OnboardingBase):
@@ -434,8 +378,9 @@ class DashboardGridAndShowcaseDesignTests(OnboardingBase):
         self.assertEqual(html.count('class="dash-card__icon '), len(cards))  # every card has a styled icon badge
         for emoji in ("➕", "📥", "⏳", "💬", "✏️"):
             self.assertNotIn(emoji, html.split('class="dash-grid')[1].split("</nav>")[0])
-        for title in ("Post Opportunity", "Applicants Inbox", "Pending Requests", "Company Profile", "Start your hiring process"):
+        for title in ("Post Opportunity", "Applicants Inbox", "Pending Requests", "Company Profile", "Talent Pool preview"):
             self.assertContains(page, title)
+        self.assertNotContains(page, "Start your hiring process")  # the old paid card is gone
         self.approve()
         page = self.client.get(reverse("partner_dashboard"))
         self.assertContains(page, f'href="{reverse("lounge_feed")}" class="dash-card"')

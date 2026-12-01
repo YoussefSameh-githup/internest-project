@@ -37,7 +37,7 @@ DESCRIPTIONS = {
     "privacy": _("How Internest collects, uses and protects student and company data, how long it is kept and how to "
                  "download or delete your data."),
     "terms": _("The terms for using Internest as a student, a startup or a university partner."),
-    "refund_policy": _("Internest refund and availability policy for company plans, opportunity passes and paid courses."),
+    "refund_policy": _("Internest refund policy for paid courses and past company payments. Internest is free for companies."),
 }
 
 BRAND = "Internest"

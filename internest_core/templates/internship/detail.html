@@ -1,5 +1,5 @@
 {% extends 'internship/base.html' %}
-{% load static i18n startup_tags %}
+{% load static i18n %}
 
 {% block title %}{{ internship.title }} — {{ internship.partner.company_name }}{% endblock %}
 
@@ -13,7 +13,6 @@
         <div style="display: grid; grid-template-columns: 1fr auto; gap: var(--space-6); align-items: start;">
             <div>
                 <div class="flex items-center gap-3 mb-3" style="flex-wrap: wrap;">
-                    {% if internship.partner|is_pro_partner %}<span class="pro-badge" title="Internest Pro">PRO</span>{% endif %}
                     {% if internship.is_expired %}<span class="badge badge--danger badge--lg">{% trans "Expired" %}</span>{% endif %}
                     {% if not internship.is_expired and internship.is_active %}<span class="badge badge--success badge--lg"><i class="bi bi-check-circle-fill"></i> {% trans "Active" %}</span>{% endif %}
                 </div>

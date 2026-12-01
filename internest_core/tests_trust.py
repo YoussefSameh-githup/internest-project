@@ -4,7 +4,7 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from internest_core.models import Application, StudentProfile, TeamMember, TrustStory
+from internest_core.models import Application, PartnerProfile, StudentProfile, TeamMember, TrustStory
 from internest_core.tests_applications import ApplicationsBase, _student
 from internest_skills.models import ChallengeAttempt, ChallengeItem, Skill, StudentSkill
 
@@ -81,11 +81,12 @@ class TrustPageTests(ApplicationsBase):
         for hidden in ("Unpublished words", "No Consent", "Hidden Member", "email 2026-11-10"):
             self.assertNotContains(page, hidden)
 
-    def test_linked_from_footer_preview_checkout_and_skills_hub(self):
+    def test_linked_from_footer_preview_and_skills_hub(self):
         self.assertContains(self.client.get(reverse("landing")), f'href="{URL}"')
         self.client.force_login(self.founder)
+        self.assertContains(self.client.get(reverse("talent_pool")), f'href="{URL}"')
+        PartnerProfile.objects.filter(pk=self.partner.pk).update(is_fully_verified=False)
         self.assertContains(self.client.get(reverse("talent_pool_preview")), f'href="{URL}"')
-        self.assertContains(self.client.get(reverse("checkout")), f'href="{URL}"')
 
     def test_anonymous_page_is_cached(self):
         from django.db import connection
@@ -117,8 +118,6 @@ class TrustPageTests(ApplicationsBase):
 class EvidenceReportTests(ApplicationsBase):
     def setUp(self):
         super().setUp()
-        from internest_startups import entitlements
-
         self.user, self.student = _student("amr")
         self.app = Application.objects.create(internship=self.gig, applicant=self.user)
         python = Skill.objects.get(slug="python")
@@ -130,10 +129,9 @@ class EvidenceReportTests(ApplicationsBase):
         StudentSkill.objects.create(student=self.student, skill=Skill.objects.get(slug="excel"), source="explicit", status="verified",
                                     verified_via="certificate", verified_at=timezone.now())
         StudentSkill.objects.create(student=self.student, skill=Skill.objects.get(slug="sql"), source="explicit", status="lag", score=50)
-        entitlements.create_pass(self.partner, self.gig, source="admin")
         self.url = reverse("skills_student_report", args=[self.student.pk])
 
-    def test_paid_employer_sees_how_each_verified_skill_was_verified(self):
+    def test_verified_employer_sees_how_each_verified_skill_was_verified(self):
         self.client.force_login(self.founder)
         page = self.client.get(self.url)
         self.assertContains(page, "Evidence report")
@@ -145,9 +143,9 @@ class EvidenceReportTests(ApplicationsBase):
         self.assertContains(page, "Print or save as PDF")
 
     def test_unrelated_company_cannot_see_it(self):
-        from internest_startups.tests_hiring_pass import _company
+        from internest_startups.tests import make_company
 
-        rival, _p = _company("rival")
+        rival, _p = make_company("rival")
         self.client.force_login(rival)
         self.assertEqual(self.client.get(self.url).status_code, 403)
 

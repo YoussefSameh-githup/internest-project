@@ -60,6 +60,10 @@ class PendingCompanyProfile(CompanyProfile):
         verbose_name_plural = "⏳ Pending verification"
 
 
+# ---------------------------------------------------------------- retired company-payment records
+# Company payments were removed. PromoCode, ProUpgradeRequest, HiringPass and FoundingSeat are no longer read or written
+# by any feature: their tables (and production rows) are kept untouched until the owner approves the cleanup migration
+# that drops them. Fields are unchanged on purpose, so no migration is generated. Admin: read-only.
 class PromoCode(models.Model):
     code = models.CharField(max_length=30, unique=True)
     discount_percent = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(100)])
@@ -71,24 +75,9 @@ class PromoCode(models.Model):
     def __str__(self):
         return f"{self.code} (-{self.discount_percent}%)"
 
-    def is_valid(self):
-        if not self.is_active:
-            return False
-        if self.valid_until and self.valid_until < timezone.now().date():
-            return False
-        if self.max_uses is None:
-            return True
-        # Unpaid / under-review orders already hold a use, so a limited code can't be spent twice in parallel.
-        reserved = self.requests.filter(status__in=("pending", "verifying")).count()
-        return self.times_used + reserved < self.max_uses
-
 
 class ProUpgradeRequest(models.Model):
-    """A company's paid order. Activated by an admin once payment is received (never by a client callback).
-
-    Since 2026-11-18 new orders are Hiring Passes (`product = hiring_pass`). Rows with `product = pro` are historical
-    Pro subscription orders: they are kept exactly as they were and never repriced.
-    """
+    """Retired: a company's paid order (Hiring Pass or legacy Pro). Historical record only."""
 
     PRODUCT_PRO = "pro"  # historical monthly/annual subscription (no longer sold)
     PRODUCT_HIRING_PASS = "hiring_pass"
@@ -146,15 +135,9 @@ class ProUpgradeRequest(models.Model):
         what = "Hiring Pass" if self.product == self.PRODUCT_HIRING_PASS else f"Pro × {self.months}"
         return f"{self.partner} · {what} · {self.final_price} {self.currency} ({self.get_status_display()})"
 
-    @property
-    def price_label(self):
-        from .pricing import format_price
-
-        return format_price(self.final_price, self.currency)
-
 
 class TalentInvitation(models.Model):
-    """A Pro startup invites a Talent Pool student to apply. Contacts stay hidden until the usual shortlist step."""
+    """A verified company invites a Talent Pool student to apply. Contacts stay hidden until the usual shortlist step."""
 
     partner = models.ForeignKey(PartnerProfile, on_delete=models.CASCADE, related_name="talent_invitations")
     student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="talent_invitations")
@@ -185,11 +168,7 @@ class TalentInvitation(models.Model):
 
 
 class HiringPass(models.Model):
-    """30 days of paid hiring access for ONE opportunity. One-time: it never renews and nothing is charged again.
-
-    Created only by the server: an admin activating a paid order, or a Founding 20 claim. `available_at_start` records how
-    many verified candidates matched the opportunity's skills when the pass started (evidence for the availability policy).
-    """
+    """Retired: 30 days of paid hiring access for one opportunity. Historical record only (grants nothing any more)."""
 
     SOURCE_PURCHASE = "purchase"
     SOURCE_FOUNDING = "founding"
@@ -215,18 +194,10 @@ class HiringPass(models.Model):
     def __str__(self):
         return f"{self.partner} · {self.internship or '—'} · until {self.expires_at:%Y-%m-%d}"
 
-    @property
-    def is_active(self):
-        return self.starts_at <= timezone.now() < self.expires_at
 
 
 class FoundingSeat(models.Model):
-    """Founding 20: seats 1–20, one per company, each with one free Hiring Pass.
-
-    The unique seat number and the 1–20 check are enforced by the database, so two companies claiming at the same moment
-    cannot both get seat 20, and nobody gets seat 21. The company must claim it (no automatic enrolment). Feedback is
-    optional and has no required positive answer.
-    """
+    """Retired: Founding 20 seats (each came with a free Hiring Pass). Historical record only."""
 
     LIMIT = 20
     YES, PARTLY, NO = "yes", "partly", "no"

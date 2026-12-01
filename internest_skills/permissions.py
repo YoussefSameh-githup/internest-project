@@ -4,7 +4,7 @@ from internest_core.models import Application, PartnerProfile, StudentProfile
 
 ROLE_SELF = "self"
 ROLE_UNIVERSITY = "university"
-ROLE_EMPLOYER_PRO = "employer_pro"
+ROLE_EMPLOYER = "employer"
 ROLE_STAFF = "staff"
 
 
@@ -37,8 +37,8 @@ def missing_profile_fields(student) -> list[str]:
     return [f for f in PROFILE_GATE_FIELDS if not str(getattr(student, f, None) or "").strip()]
 
 
-def is_pro_employer(partner) -> bool:
-    """Paid hiring access (Hiring Pass or legacy Pro): the rule lives in internest_startups.entitlements."""
+def is_hiring_employer(partner) -> bool:
+    """A verified company (no payment involved): the rule lives in internest_startups.entitlements."""
     from internest_startups.entitlements import has_hiring_access
 
     return has_hiring_access(partner)
@@ -65,14 +65,8 @@ def skill_view_role(user, student: StudentProfile):
         if sp is not None and sp.partner_university_id == partner.pk:
             return ROLE_UNIVERSITY
         return None
-    if is_pro_employer(partner):
-        # Paid employers see candidates who applied to an opportunity their access covers (legacy Pro: any of theirs).
-        from internest_startups.entitlements import covered_internship_ids
-
-        covered = covered_internship_ids(partner)
-        applied = Application.objects.filter(internship__partner=partner, applicant_id=student.user_id)
-        if covered is not None:
-            applied = applied.filter(internship_id__in=covered)
-        if applied.exists():
-            return ROLE_EMPLOYER_PRO
+    if is_hiring_employer(partner):
+        # Verified companies see candidates who applied to one of their own opportunities.
+        if Application.objects.filter(internship__partner=partner, applicant_id=student.user_id).exists():
+            return ROLE_EMPLOYER
     return None
