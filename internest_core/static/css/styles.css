@@ -1630,34 +1630,12 @@ html[dir="ltr"] {
 }
 .logo-upload__input { font-size: var(--text-sm); margin-top: var(--space-2); }
 
-/* ---------- Internest Pro ---------- */
-.pro-badge {
-    display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px;
-    background: linear-gradient(135deg, #fed7aa, var(--accent-500)); color: #7c2d12; font-weight: 800; font-size: var(--text-xs);
-    box-shadow: 0 2px 8px rgba(255, 138, 31, .35); vertical-align: middle; white-space: nowrap;
-}
-.pro-chip { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--accent-500); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .05em; vertical-align: middle; }
-.btn--gold { background: linear-gradient(135deg, var(--accent-300), var(--accent-600)); color: #1f1300; font-weight: 800; border: 0; }
-.btn--gold:hover { filter: brightness(1.05); color: #1f1300; }
-.upsell-dialog, .compose-dialog {
+/* ---------- Compose dialog ---------- */
+.compose-dialog {
     width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto;
     border: 0; border-radius: 20px; padding: var(--space-6); box-shadow: 0 24px 60px rgba(15, 23, 42, .3);
 }
-.upsell-dialog { border-top: 6px solid var(--accent-500); text-align: center; }
-.upsell-dialog::backdrop, .compose-dialog::backdrop { background: rgba(23, 15, 61, .55); backdrop-filter: blur(2px); }
-.upsell-dialog__close { float: inline-end; margin: 0; }
-.upsell-dialog__close button { border: 0; background: none; font-size: 1.2rem; cursor: pointer; color: #64748b; }
-.upsell-dialog__crest { font-size: 3rem; }
-.upsell-dialog__reason { padding: var(--space-3); border-radius: 10px; background: var(--accent-100); color: #9a3412; font-size: var(--text-sm); }
-.upsell-benefits { list-style: none; padding: 0; margin: var(--space-4) 0 var(--space-6); display: grid; gap: var(--space-2); text-align: start; }
-.upsell-benefits li { padding: var(--space-2) var(--space-3); border-radius: 10px; background: var(--color-bg); font-weight: 600; }
-.plans { display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); max-width: 900px; margin-inline: auto; align-items: start; }
-.plan { position: relative; padding: var(--space-8); }
-.plan--pro { border: 2px solid var(--accent-500); box-shadow: 0 16px 40px rgba(255, 138, 31, .18); }
-.plan__ribbon { position: absolute; top: -12px; inset-inline-end: 20px; }
-.plan__price { font-size: 2.25rem; font-weight: 800; margin: var(--space-3) 0; }
-.plan__price small { font-size: var(--text-sm); font-weight: 600; color: #64748b; }
-.plan__old { font-size: 1.25rem; color: #94a3b8; margin-inline-end: var(--space-2); }
+.compose-dialog::backdrop { background: rgba(23, 15, 61, .55); backdrop-filter: blur(2px); }
 .plan__features { list-style: none; padding: 0; display: grid; gap: var(--space-2); margin-bottom: var(--space-5); }
 .plan__features .is-off { color: #94a3b8; }
 .promo-form { margin-bottom: var(--space-4); }
@@ -1673,6 +1651,12 @@ html[dir="ltr"] {
 /* Opportunity cards: 2-line description preview (full text on the details page) */
 .listing-card__desc--clamp { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .map-preview { width: 100%; height: 220px; border: 0; border-radius: 12px; background: #e2e8f0; }
+/* Click-to-load map: nothing is requested from Google until the visitor asks (privacy policy, "Cookies"). */
+.map-load { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 120px;
+  border: 1px dashed var(--slate-300); border-radius: 12px; background: var(--slate-50); color: var(--slate-700); font: inherit; font-weight: 700; cursor: pointer; }
+.map-load:hover { border-color: var(--brand-300); background: var(--brand-50); }
+.map-load:focus-visible { outline: 3px solid var(--brand-300); outline-offset: 2px; }
+.map-load small { font-weight: 400; color: var(--slate-500); }
 
 /* Application status pills (student + startup views) */
 .app-status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
@@ -1856,7 +1840,6 @@ a.pf-stat:hover { border-color: #c7d2fe; }
 .ol-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 20px; background: #fff; border: 1px solid #e8edf5;
   box-shadow: 0 1px 3px rgba(15, 23, 42, .04); transition: transform .2s, box-shadow .2s, border-color .2s; }
 .ol-card:hover { transform: translateY(-3px); box-shadow: 0 16px 32px rgba(15, 23, 42, .09); border-color: #c7d2fe; }
-.ol-card--pro { border-color: #fed7aa; background: linear-gradient(180deg, var(--accent-50) 0%, #fff 38%); }
 .ol-card__head { display: flex; align-items: center; gap: 12px; }
 .ol-logo { flex-shrink: 0; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; overflow: hidden;
   background: linear-gradient(135deg, var(--brand-800), var(--brand-500)); color: #fff; font-weight: 800; font-size: 1.2rem; }

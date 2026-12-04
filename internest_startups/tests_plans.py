@@ -1,18 +1,19 @@
-"""Free vs Pro: every row of the comparison table on /startups/upgrade/ is enforced in code.
+"""Companies use Internest for free: verification by our team is the only gate (company payments were removed).
 
-| Feature                               | Free                         | Pro                         |
+| Feature                               | Unverified company           | Verified company            |
 |---------------------------------------|------------------------------|-----------------------------|
-| Opportunity posts                     | 1 per month                  | Unlimited                   |
+| Opportunity posts                     | Locked (posting gate)        | 1 per month (supply rule)   |
 | Applicant skills                      | Verified skill names only    | + scores and percentiles    |
 | Shortlist a candidate for interview   | Yes                          | Yes                         |
-| Talent Pool search + profile preview  | Locked                       | Yes                         |
+| Talent Pool search + profile preview  | Numbers only                 | Yes                         |
 | Direct invitations (skip 70% gate)    | 0                            | 3 per opportunity           |
-| Pro badge + priority in listings      | No                           | Yes                         |
-| Founders Network posts                | 3 per hour                   | Unlimited                   |
+| Founders Network posts                | 3 per hour                   | 3 per hour                  |
+Nothing can be bought, and no payment page, receipt upload or payment review route exists.
 """
 from datetime import timedelta
 
-from django.urls import reverse
+from django.contrib.auth.models import User
+from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 
 from internest_core.models import Application, Internship, PartnerInternshipSubmission, PartnerProfile
@@ -20,11 +21,12 @@ from internest_core.tests_applications import ApplicationsBase, _student
 from internest_lounge.moderation import POSTS_PER_HOUR
 from internest_skills.models import EmployerSubscription, Skill, StudentSkill
 
+from .entitlements import covers, has_hiring_access
 from .talent import INVITES_PER_OPPORTUNITY
-from .tiers import FREE_POSTS_PER_MONTH, activate_pro, is_pro, monthly_quota_reached
+from .tiers import POSTS_PER_MONTH, monthly_quota_reached
 
 
-class PlanMatrixTests(ApplicationsBase):
+class FreeCompanyAccessTests(ApplicationsBase):
     def setUp(self):
         super().setUp()
         self.client.force_login(self.founder)
@@ -33,71 +35,82 @@ class PlanMatrixTests(ApplicationsBase):
                                     status=StudentSkill.STATUS_VERIFIED, verified_via=StudentSkill.VIA_CHALLENGE, score=91, percentile=87)
         self.app = Application.objects.create(internship=self.gig, applicant=self.student_user)
 
-    def _go_pro(self):
-        activate_pro(self.partner, 1)
-        self.partner.refresh_from_db()
-        self.assertTrue(is_pro(self.partner))
+    def _unverify(self):
+        PartnerProfile.objects.filter(pk=self.partner.pk).update(is_fully_verified=False)
 
     def _post_once(self):
         PartnerInternshipSubmission.objects.create(partner=self.partner, title="T", description="d", location="Cairo",
                                                    required_majors="any", deadline=timezone.now().date() + timedelta(days=9))
 
-    # 1 · posts per month
-    def test_free_gets_one_post_per_month_pro_unlimited(self):
-        self.assertEqual(FREE_POSTS_PER_MONTH, 1)
+    def test_access_follows_verification_only(self):
+        self.assertTrue(has_hiring_access(self.partner))
+        self.assertTrue(covers(self.partner, self.gig))
+        self.assertTrue(covers(self.partner, self.gig.pk))  # an id works too
+        rival_user = User.objects.create_user("rival", password="pw")
+        rival = PartnerProfile.objects.create(user=rival_user, company_name="Rival", partner_code="R1", is_fully_verified=True)
+        self.assertFalse(covers(rival, self.gig))  # never another company's opportunity
+        self._unverify()
+        partner = PartnerProfile.objects.get(pk=self.partner.pk)
+        self.assertFalse(has_hiring_access(partner))
+        self.assertFalse(covers(partner, self.gig))
+        uni = PartnerProfile.objects.create(user=User.objects.create_user("uni", password="pw"), company_name="Uni", partner_code="U1",
+                                            is_academic=True, is_fully_verified=True)
+        self.assertFalse(has_hiring_access(uni))  # universities keep their own flow
+        self.assertFalse(has_hiring_access(None))
+
+    def test_one_post_per_month_without_any_upsell(self):
+        self.assertEqual(POSTS_PER_MONTH, 1)
         self.assertFalse(monthly_quota_reached(self.partner))
         self._post_once()
         self.assertTrue(monthly_quota_reached(self.partner))
-        resp = self.client.get(reverse("partner_submit_internship"))
-        self.assertRedirects(resp, reverse("partner_dashboard") + "?upsell=limit", fetch_redirect_response=False)
-        self._go_pro()
-        self._post_once()
-        self.assertFalse(monthly_quota_reached(self.partner))
-        self.assertEqual(self.client.get(reverse("partner_submit_internship")).status_code, 200)
+        resp = self.client.get(reverse("partner_submit_internship"), follow=True)
+        self.assertRedirects(resp, reverse("partner_dashboard"))
+        self.assertContains(resp, "You&#x27;ve used this month&#x27;s opportunity post.")
+        for text in ("upsell", "Hiring Pass"):
+            self.assertNotContains(resp, text)
 
-    # 2 · scores and percentiles
-    def test_free_sees_verified_skill_names_only_pro_sees_scores(self):
-        url = reverse("partner_applicant", args=[self.app.pk])
-        page = self.client.get(url)
-        self.assertContains(page, "Python")
-        self.assertNotContains(page, "91% · P87")
-        self.assertContains(page, "Unlock candidate details: full scores and percentiles")
-        self.assertNotContains(page, reverse("skills_student_report", args=[self.student.pk]))
-        self.assertEqual(self.client.get(reverse("skills_student_report", args=[self.student.pk])).status_code, 403)
-        self._go_pro()
-        page = self.client.get(url)
+    def test_an_old_pro_subscription_grants_nothing_extra(self):
+        EmployerSubscription.objects.create(partner=self.partner, plan="pro", valid_until=timezone.now().date() + timedelta(days=90))
+        self._post_once()
+        self.assertTrue(monthly_quota_reached(PartnerProfile.objects.get(pk=self.partner.pk)))  # same rule for everyone
+
+    def test_verified_company_sees_scores_and_reports_for_free(self):
+        page = self.client.get(reverse("partner_applicant", args=[self.app.pk]))
         self.assertContains(page, "91% · P87")
         self.assertContains(page, reverse("skills_student_report", args=[self.student.pk]))
         self.assertEqual(self.client.get(reverse("skills_student_report", args=[self.student.pk])).status_code, 200)
+        for text in ("Hiring Pass", "Purchase", "/checkout/"):
+            self.assertNotContains(page, text)
 
-    def test_inbox_upsell_matches_the_table(self):
-        page = self.client.get(reverse("partner_dashboard_section", args=["applicants"]))
-        self.assertContains(page, "Detailed scores and percentiles with a Hiring Pass")
-        self.assertNotContains(page, "Verified skills available on Internest Pro")
+    def test_unverified_company_sees_names_only_with_a_verification_note(self):
+        self._unverify()
+        page = self.client.get(reverse("partner_applicant", args=[self.app.pk]))
+        self.assertContains(page, "Python")
+        self.assertNotContains(page, "91% · P87")
+        self.assertContains(page, "Exact scores and percentiles appear once our team verifies your company.")
+        self.assertNotContains(page, reverse("skills_student_report", args=[self.student.pk]))
+        report = self.client.get(reverse("skills_student_report", args=[self.student.pk]))
+        self.assertContains(report, "opens once our team verifies it", status_code=403)
 
-    # 3 · shortlist for interview — both plans
-    def test_shortlist_works_on_free_and_pro(self):
+    def test_shortlist_works_verified_or_not(self):
+        self._unverify()
         self.client.post(reverse("partner_applicant_decide", args=[self.app.pk]), {"decision": "shortlist"})
         self.app.refresh_from_db()
         self.assertEqual(self.app.status, Application.STATUS_SHORTLISTED)
 
-    # 4 · Talent Pool
-    def test_talent_pool_locked_on_free_open_on_pro(self):
+    def test_talent_pool_open_when_verified_numbers_only_before(self):
+        self.assertEqual(self.client.get(reverse("talent_pool")).status_code, 200)
+        self.assertRedirects(self.client.get(reverse("talent_pool_preview")), reverse("talent_pool"), fetch_redirect_response=False)
+        self._unverify()
         self.assertRedirects(self.client.get(reverse("talent_pool")), reverse("talent_pool_preview"), fetch_redirect_response=False)
         self.assertRedirects(self.client.get(reverse("talent_pool_candidate", args=[self.student.pk])), reverse("talent_pool_preview"),
                              fetch_redirect_response=False)
-        self._go_pro()
-        self.assertEqual(self.client.get(reverse("talent_pool")).status_code, 200)
+        preview = self.client.get(reverse("talent_pool_preview"))
+        self.assertContains(preview, "The full Talent Pool opens once we verify your company")
+        self.assertNotContains(preview, "Hiring Pass")
 
-    # 5 · direct invitations
-    def test_invitations_zero_on_free_three_per_opportunity_on_pro(self):
+    def test_invitations_three_per_opportunity_for_verified_companies(self):
         self.assertEqual(INVITES_PER_OPPORTUNITY, 3)
-        self.student.talent_pool_visible = True
-        self.student.save(update_fields=["talent_pool_visible"])
-        invite = reverse("talent_pool_invite", args=[self.student.pk])
-        self.client.post(invite, {"internship": self.role.pk})
-        self.assertFalse(self.role.talent_invitations.exists())  # Free: none
-        self._go_pro()
         for name in ("s1", "s2", "s3", "s4"):
             _u, other = _student(name)
             other.talent_pool_visible = True
@@ -107,36 +120,50 @@ class PlanMatrixTests(ApplicationsBase):
             self.client.post(reverse("talent_pool_invite", args=[other.pk]), {"internship": self.role.pk})
         self.assertEqual(self.role.talent_invitations.count(), 3)
 
-    # 6 · Pro badge + priority
-    def test_pro_badge_and_priority_in_listings(self):
+    def test_unverified_company_cannot_invite(self):
+        self._unverify()
+        self.student.talent_pool_visible = True
+        self.student.save(update_fields=["talent_pool_visible"])
+        self.client.post(reverse("talent_pool_invite", args=[self.student.pk]), {"internship": self.role.pk})
+        self.assertFalse(self.role.talent_invitations.exists())
+
+    def test_listing_order_has_no_paid_priority(self):
         other_user, _ = _student("viewer")
-        rival_user = type(self.founder).objects.create_user("rival", password="pw")
+        EmployerSubscription.objects.create(partner=self.partner, plan="pro")
+        rival_user = User.objects.create_user("rival", password="pw")
         rival = PartnerProfile.objects.create(user=rival_user, company_name="Rival", partner_code="R1", is_fully_verified=True)
-        newer = Internship.objects.create(partner=rival, title="Newer free gig", description="d", location="Cairo", required_majors="any",
+        newer = Internship.objects.create(partner=rival, title="Newer gig", description="d", location="Cairo", required_majors="any",
                                           deadline=timezone.now().date() + timedelta(days=60))
         self.login_student(other_user)
-        first = self.client.get(reverse("list")).context["internships"][0]
-        self.assertEqual(first.pk, newer.pk)  # latest deadline first while nobody is Pro
-        self._go_pro()
         page = self.client.get(reverse("list"))
-        self.assertEqual(page.context["internships"][0].partner_id, self.partner.pk)
-        self.assertContains(page, "ol-card--pro")
+        self.assertEqual(page.context["internships"][0].pk, newer.pk)  # latest deadline first, for everyone
+        self.assertNotContains(page, "pro-badge")
 
-    # 7 · Founders Network posts
-    def test_founders_network_post_limit(self):
-        self.assertEqual(POSTS_PER_HOUR, 3)  # Pro bypass is covered in internest_lounge.tests
+    def test_founders_network_limit_is_the_same_for_everyone(self):
+        self.assertEqual(POSTS_PER_HOUR, 3)
 
-    # Pro ends when the subscription expires
-    def test_expired_pro_falls_back_to_free(self):
-        self._go_pro()
-        EmployerSubscription.objects.filter(partner=self.partner).update(valid_until=timezone.now().date() - timedelta(days=1))
-        self.partner = PartnerProfile.objects.get(pk=self.partner.pk)
-        self.assertFalse(is_pro(self.partner))
-        self.assertRedirects(self.client.get(reverse("talent_pool")), reverse("talent_pool_preview"), fetch_redirect_response=False)
+    def test_no_payment_route_or_page_remains(self):
+        for name in ("checkout", "checkout_return", "startup_upgrade", "founding_claim", "founding_feedback", "startup_payment",
+                     "startup_payment_receipt", "founder:finance", "founder:payments", "founder:payment_detail"):
+            with self.assertRaises(NoReverseMatch, msg=name):
+                reverse(name)
+        staff = User.objects.create_superuser("boss", "boss@example.com", "pw")
+        for client_user in (self.founder, staff):
+            self.client.force_login(client_user)
+            for url in ("/checkout/", "/checkout/1/success/", "/startups/upgrade/", "/startups/founding/claim/",
+                        "/startups/founding/feedback/", "/startups/payments/1/", "/startups/payments/1/receipts/1/",
+                        "/founder/finance/", "/founder/payments/", "/founder/payments/1/"):
+                self.assertEqual(self.client.get(url).status_code, 404, url)
+        self.client.force_login(self.founder)
+        dashboard = self.client.get(reverse("partner_dashboard"))
+        for text in ("Hiring Pass", "upsell", "/checkout/", "/startups/upgrade/"):
+            self.assertNotContains(dashboard, text)
+
+    def test_old_payment_receipts_are_staff_only(self):
+        self.assertEqual(self.client.get("/media/payment_proofs/old.png").status_code, 404)  # the company itself: never
 
 
 # ---------------------------------------------------------------- courses → certificates → verified skills
-from django.contrib.auth.models import User  # noqa: E402
 
 from internest_core.models import (  # noqa: E402
     GamificationTask, PartnerCourseSubmission, StudentEnrollment, StudentProfile, StudentTaskRecord, TaskAnswer, TaskQuestion,
@@ -423,49 +450,32 @@ class OpportunityExpiryTests(ApplicationsBase):
         self.assertNotContains(page, "Future gig")
 
 
-# ---------------------------------------------------------------- "Other" country / industry and the pricing currency
-from internest_startups.pricing import currency_for  # noqa: E402
+# ---------------------------------------------------------------- "Other" country / industry
 from internest_startups.tests import OnboardingBase  # noqa: E402
 
 
-class CompanyCurrencyTests(OnboardingBase):
+class CompanyCountryTests(OnboardingBase):
     def _profile(self, **overrides):
         self.register()
         resp = self.submit_profile(**overrides)
         return resp, self.partner()
 
-    def test_currency_mapping(self):
-        self.assertEqual(currency_for("EG"), "EGP")
-        self.assertEqual(currency_for("DE"), "EUR")
-        self.assertEqual(currency_for("PL"), "EUR")   # EU but not euro area
-        self.assertEqual(currency_for("US"), "USD")
-        self.assertEqual(currency_for("SA"), "USD")
-        self.assertEqual(currency_for("XX"), "USD")   # "Other" defaults to USD…
-        self.assertEqual(currency_for("XX", in_europe=True), "EUR")  # …unless marked European
-
-    def test_egypt_and_germany_profiles(self):
-        _resp, partner = self._profile(country_of_registration="EG")
-        self.assertEqual(partner.pricing_currency, "EGP")
-        PartnerProfile.objects.filter(pk=partner.pk).update(country_of_registration="DE")
-        self.assertEqual(PartnerProfile.objects.get(pk=partner.pk).pricing_currency, "EUR")
-
-    def test_other_country_saved_and_priced(self):
+    def test_other_country_saved(self):
         _resp, partner = self._profile(country_of_registration="XX", custom_country="  Kosovo <b>Rep</b>  ")
         self.assertEqual((partner.country_of_registration, partner.custom_country), ("XX", "Kosovo bRep/b"))
-        self.assertEqual(partner.pricing_currency, "USD")
-        self.submit_profile(country_of_registration="XX", custom_country="Monaco", custom_country_in_europe="on")
-        partner.refresh_from_db()
-        self.assertEqual((partner.custom_country, partner.pricing_currency), ("Monaco", "EUR"))
-        self.client.force_login(partner.user)
-        self.assertEqual(self.client.get(reverse("checkout")).context["quote"]["final_label"], "€27")
 
     def test_other_requires_a_name_and_listed_country_clears_it(self):
         resp, _partner = self._profile(country_of_registration="XX", custom_country="")
         self.assertContains(resp, "Type your country of registration.")
-        self.submit_profile(country_of_registration="XX", custom_country="Monaco", custom_country_in_europe="on")
-        self.submit_profile(country_of_registration="US", custom_country="Monaco", custom_country_in_europe="on")
-        partner = self.partner()
-        self.assertEqual((partner.custom_country, partner.custom_country_in_europe, partner.pricing_currency), ("", False, "USD"))
+        self.submit_profile(country_of_registration="XX", custom_country="Monaco")
+        self.submit_profile(country_of_registration="US", custom_country="Monaco")
+        self.assertEqual(self.partner().custom_country, "")
+
+    def test_no_pricing_question_is_asked(self):
+        self.register()
+        page = self.client.get(reverse("startup_company_profile_edit"))
+        self.assertNotContains(page, "custom_country_in_europe")
+        self.assertNotContains(page, "pricing currency")
 
     def test_other_industry(self):
         from internest_startups.models import CompanyProfile

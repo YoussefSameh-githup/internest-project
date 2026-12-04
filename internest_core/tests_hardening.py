@@ -183,7 +183,7 @@ class HeaderTests(TestCase):
 class RateLimitRuleTests(TestCase):
     def test_public_and_abuse_prone_forms_are_limited(self):
         for name in ("verify_email", "startup_register", "contact", "university_inquiry", "contact_partner", "apply",
-                     "skills_challenge_start", "screening_submit", "founding_claim", "account_export", "account_delete"):
+                     "skills_challenge_start", "screening_submit", "account_export", "account_delete"):
             self.assertIn(name, RULES)
 
     @override_settings(RATELIMIT_ENABLED=True)

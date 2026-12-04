@@ -51,7 +51,7 @@ def bench_env(args):
     env = dict(os.environ)
     blank = ("GEMINI_API_KEY", "AGENTROUTER_API_KEY", "API_KEY_1", "API_KEY_2", "LLM_BACKUP_API_KEY", "AZURE_OPENAI_API_KEY",
              "GROQ_API_KEY", "OPENROUTER_API_KEY", "CLOUDFLARE_API_TOKEN", "WHISPER_API_KEY", "ANYMAIL_SENDGRID_API_KEY",
-             "EMAIL_HOST_PASSWORD", "SENTRY_DSN", "FAWATERAK_API_KEY", "AI_LOCAL_BASE_URL")
+             "EMAIL_HOST_PASSWORD", "SENTRY_DSN", "AI_LOCAL_BASE_URL")
     env.update({k: "" for k in blank})
     env.update({
         "SQLITE_PATH": str(OUT / "bench.sqlite3"), "DJANGO_DEBUG": "False", "DJANGO_SECURE_SSL_REDIRECT": "False",

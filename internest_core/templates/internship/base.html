@@ -16,7 +16,8 @@
     {# Signed-in, personal and transactional pages stay out of search results. #}
     {% if robots_noindex %}<meta name="robots" content="noindex, nofollow">{% endif %}
     <link rel="canonical" href="{{ canonical_url }}">
-    <meta property="og:type" content="website">
+    {% for code, href in hreflang_links %}<link rel="alternate" hreflang="{{ code }}" href="{{ href }}">
+    {% endfor %}    <meta property="og:type" content="website">
     <meta property="og:site_name" content="Internest">
     <meta property="og:title" content="{{ meta_title|default:'Internest' }} — {{ site_tagline }}">
     <meta property="og:description" content="{{ page_description }}">
@@ -146,7 +147,7 @@
                 {% if LANGUAGE_CODE == "ar" %}{% get_language_info for "en" as other_lang %}{% else %}{% get_language_info for "ar" as other_lang %}{% endif %}
                 <form action="{% url 'set_language' %}" method="post" class="lang-switcher" style="margin: 0;">
                     {% csrf_token %}
-                    <input name="next" type="hidden" value="{{ request.get_full_path }}">
+                    <input name="next" type="hidden" value="{% firstof lang_switch_next request.get_full_path %}">
                     <input name="language" type="hidden" value="{{ other_lang.code }}">
                     <button type="submit" class="lang-switcher__toggle" lang="{{ other_lang.code }}"
                             aria-label="{% trans 'Switch language' %}: {{ other_lang.name_local }}">
@@ -230,7 +231,7 @@
                         <li><a href="{% url 'contact_partner' %}">{% trans "Join as partner" %}</a></li>
                         <li><a href="{% url 'university_landing' %}">{% trans "Internest for universities" %}</a></li>
                         <li><a href="{% url 'login' %}">{% trans "Partner login" %}</a></li>
-                        <li><a href="{% url 'startup_upgrade' %}">{% trans "Plans and Hiring Pass" %}</a></li>
+                        <li><a href="{% url 'startup_register' %}">{% trans "Register your company, free" %}</a></li>
                     </ul>
                 </div>
 
@@ -238,6 +239,7 @@
                     <h2 class="footer__heading">{% trans "Platform" %}</h2>
                     <ul class="footer__list">
                         <li><a href="{% url 'trust' %}">{% trans "Why trust Internest?" %}</a></li>
+                        <li><a href="{% url 'faq' %}">{% trans "Questions about Internest" %}</a></li>
                         <li><a href="{% url 'privacy' %}">{% trans "Privacy policy" %}</a></li>
                         <li><a href="{% url 'terms' %}">{% trans "Terms & conditions" %}</a></li>
                         <li><a href="{% url 'refund_policy' %}">{% trans "Refund & cancellation policy" %}</a></li>

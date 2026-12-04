@@ -30,18 +30,6 @@
 {% endwith %}
 
 <div class="fc-cols">
-    <section class="fc-card">
-        <h2>{% trans "Revenue (confirmed orders)" %}</h2>
-        {% if data.revenue.all_time %}
-        <dl class="fc-dl">
-            {% for cur, total in data.revenue.period.items %}<dt>{% blocktrans with d=days %}Last {{ d }} days{% endblocktrans %}</dt><dd>{{ total|floatformat:2 }} {{ cur }}</dd>{% empty %}<dt>{% blocktrans with d=days %}Last {{ d }} days{% endblocktrans %}</dt><dd>0</dd>{% endfor %}
-            {% for cur, total in data.revenue.all_time.items %}<dt>{% trans "All time" %}</dt><dd>{{ total|floatformat:2 }} {{ cur }}</dd>{% endfor %}
-            <dt>{% trans "Receipts to verify" %}</dt><dd>{{ data.totals.orders_to_verify }}</dd>
-        </dl>
-        {% else %}{% trans "No confirmed payment yet." as e %}{% include "founder/_empty.html" with icon="cash" text=e %}{% endif %}
-        <a class="fc-more" href="{% url 'founder:finance' %}">{% trans "Finance" %} →</a>
-    </section>
-
     <section class="fc-card" data-fc-health="{% url 'founder:health_api' %}" aria-live="polite">
         <h2>{% trans "System health" %}</h2>
         <div class="fc-skeleton" data-fc-health-body><span></span><span></span><span></span><span></span></div>
@@ -71,7 +59,6 @@
     <h2>{% trans "Quick actions" %}</h2>
     <div class="fc-actions">
         <a class="fc-btn" href="{% url 'founder:internships' %}?state=open"><i class="bi bi-briefcase"></i>{% trans "Manage opportunities" %}</a>
-        <a class="fc-btn" href="{% url 'founder:finance' %}?status=verifying"><i class="bi bi-receipt"></i>{% trans "Verify receipts" %}</a>
         <a class="fc-btn" href="{% url 'founder:performance' %}"><i class="bi bi-speedometer2"></i>{% trans "Check performance" %}</a>
         <a class="fc-btn" href="{% url 'founder:notifications' %}?unread=1"><i class="bi bi-bell"></i>{% trans "Unread notifications" %}</a>
     </div>

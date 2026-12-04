@@ -36,7 +36,7 @@
             </div>
             {% if ai_message %}<p class="ik-note{% if kit.ai_status != 'done' %} ik-note--warn{% endif %}" role="status">{{ ai_message }}</p>{% endif %}
             {% if not practice and not kit.includes_assessments and kit.application_id %}
-                <p class="ik-note">{% trans "Built from the verified skills you can see. A Hiring Pass for this opportunity adds the candidate's scores and flagged areas for sharper questions." %}</p>
+                <p class="ik-note">{% trans "Built from the verified skills you can see. Once our team verifies your company, the candidate's scores and flagged areas are added for sharper questions." %}</p>
             {% endif %}
             <p class="ik-note no-print" style="background: #f8fafc; border-color: #e2e8f0; color: #475569;">{% trans "Ask every candidate the same questions in the same order and score each answer from 1 to 5 against the criteria: it keeps the interview fair and comparable." %}</p>
         </div>

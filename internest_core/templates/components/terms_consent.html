@@ -1,0 +1,8 @@
+{# Required sign-up consent box (forms.terms_consent_field). Context: field (the bound accept_terms field), who ("student" | "company"). Links open in a new tab so the half-filled form is never lost. #}{% load i18n %}{% url 'terms' as terms_url %}{% url 'privacy' as privacy_url %}
+<div class="form-group">
+    <label class="consent-check{% if field.errors %} consent-check--error{% endif %}" for="{{ field.id_for_label }}">
+        <input type="checkbox" name="{{ field.html_name }}" id="{{ field.id_for_label }}" required{% if field.value %} checked{% endif %}{% if field.errors %} aria-invalid="true" aria-describedby="{{ field.id_for_label }}_error"{% endif %}>
+        <span>{% if who == "company" %}{% blocktrans trimmed %}I agree to the <a href="{{ terms_url }}" target="_blank" rel="noopener">Terms</a> and the <a href="{{ privacy_url }}" target="_blank" rel="noopener">Privacy Policy</a> on behalf of my company.{% endblocktrans %}{% else %}{% blocktrans trimmed %}I agree to the <a href="{{ terms_url }}" target="_blank" rel="noopener">Terms</a> and the <a href="{{ privacy_url }}" target="_blank" rel="noopener">Privacy Policy</a>, and I am 18 or older or have my parent's or guardian's consent.{% endblocktrans %}{% endif %}</span>
+    </label>
+    {% if field.errors %}<div class="form-error" id="{{ field.id_for_label }}_error">{{ field.errors|striptags }}</div>{% endif %}
+</div>

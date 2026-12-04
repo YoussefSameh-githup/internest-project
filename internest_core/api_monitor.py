@@ -4,8 +4,8 @@
 
     result = monitored_api_call("gemini", "Question Generation", client.create, model=..., messages=...)
 
-    @monitored("fawaterak", "Payment invoice")      # or decorate a function that makes the call
-    def create_invoice(...): ...
+    @monitored("indexnow", "URL notification")      # or decorate a function that makes the call
+    def notify(...): ...
 
     with api_feature("CV Analysis"):                 # label for calls made deeper in the stack
         chat_json(...)

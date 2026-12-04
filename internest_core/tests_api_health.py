@@ -40,7 +40,7 @@ class Base(TestCase):
 
 class RegistryTests(Base):
     def test_every_registered_api_has_a_complete_description(self):
-        self.assertGreaterEqual(set(api_registry.REGISTRY), {"gemini", "agentrouter", "backup_llm", "azure_openai", "sendgrid", "fawaterak"})
+        self.assertGreaterEqual(set(api_registry.REGISTRY), {"gemini", "agentrouter", "backup_llm", "azure_openai", "sendgrid", "indexnow"})
         for key, spec in api_registry.REGISTRY.items():
             self.assertEqual(spec.key, key)
             for field in ("name", "category", "role", "impact", "env_var", "code_location", "dashboard_url"):
@@ -104,11 +104,11 @@ class AlertContentTests(Base):
             cache.clear()
             APIIncident.objects.all().delete()
             mail.outbox.clear()
-            self.boom(exc, provider=("gemini", "agentrouter", "azure_openai", "backup_llm", "fawaterak", "sendgrid")[index])
+            self.boom(exc, provider=("gemini", "agentrouter", "azure_openai", "backup_llm", "indexnow", "sendgrid")[index])
             self.assertIn(step, mail.outbox[0].body, repr(exc))
 
     def test_every_alert_names_the_env_variable_and_console_of_its_provider(self):
-        for key in ("agentrouter", "azure_openai", "sendgrid", "fawaterak"):
+        for key in ("agentrouter", "azure_openai", "sendgrid", "indexnow"):
             cache.clear()
             mail.outbox.clear()
             self.boom(http_error(403, "forbidden"), provider=key)
@@ -184,9 +184,9 @@ class FailoverTests(Base):
             self.assertIn("keyword matching", message.body)
 
     def test_a_service_without_a_backup_says_so(self):
-        self.boom(http_error(500, "x"), provider="fawaterak", feature="Payment invoice link")
+        self.boom(http_error(500, "x"), provider="indexnow", feature="URL notification")
         self.assertIn("No automatic backup for this service", mail.outbox[0].body)
-        self.assertIn("manual payment methods", mail.outbox[0].body)
+        self.assertIn("the sitemap still lists every open opportunity", mail.outbox[0].body)
 
 
 class LedgerTests(Base):
@@ -277,9 +277,9 @@ class KeyValidationAndHealthTests(Base):
             self.assertEqual(api_health.validate_key(api_registry.REGISTRY["gemini"])[0], api_health.WARN)
         self.assertEqual(len(mail.outbox), 1)  # inconclusive: no extra email
 
-    @override_settings(FAWATERAK_API_KEY="f-key")
+    @override_settings(INDEXNOW_API_KEY="i-key")
     def test_an_api_without_a_safe_validation_request_is_a_warning(self):
-        self.assertEqual(api_health.validate_key(api_registry.REGISTRY["fawaterak"])[0], api_health.WARN)
+        self.assertEqual(api_health.validate_key(api_registry.REGISTRY["indexnow"])[0], api_health.WARN)
 
     @override_settings(ANYMAIL={"SENDGRID_API_KEY": "SG.x"})
     def test_live_balance_is_read_and_alerts_when_low(self):
@@ -322,9 +322,9 @@ class CheckCommandTests(Base):
     def test_clean_run_prints_a_table_and_sends_nothing(self):
         with mock.patch.dict("os.environ", {}, clear=True), override_settings(
                 GEMINI_API_KEY="", AGENTROUTER_API_KEY="", LLM_BACKUP_API_KEY="", AZURE_OPENAI_API_KEY="", WHISPER_API_KEY="",
-                EMAIL_HOST_PASSWORD="", FAWATERAK_API_KEY=""):
+                EMAIL_HOST_PASSWORD="", INDEXNOW_API_KEY=""):
             output = self._run()
-        for name in ("Google Gemini", "AgentRouter", "Azure OpenAI", "SendGrid", "Fawaterak"):
+        for name in ("Google Gemini", "AgentRouter", "Azure OpenAI", "SendGrid", "IndexNow"):
             self.assertIn(name, output)
         self.assertIn("All configured APIs look healthy.", output)
         self.assertEqual(mail.outbox, [])  # no fake test alerts
@@ -335,7 +335,7 @@ class CheckCommandTests(Base):
             return httpx.Response(401 if "r.example" in url else 200, json={}, request=httpx.Request("GET", url))
 
         with mock.patch.dict("os.environ", {}, clear=True), mock.patch.object(api_health.httpx, "get", side_effect=fake_get), \
-                override_settings(LLM_BACKUP_API_KEY="", AZURE_OPENAI_API_KEY="", WHISPER_API_KEY="", EMAIL_HOST_PASSWORD="", FAWATERAK_API_KEY=""):
+                override_settings(LLM_BACKUP_API_KEY="", AZURE_OPENAI_API_KEY="", WHISPER_API_KEY="", EMAIL_HOST_PASSWORD="", INDEXNOW_API_KEY=""):
             with self.assertRaises(CommandError) as caught:
                 self._run()
         self.assertIn("AgentRouter", str(caught.exception))
@@ -351,7 +351,7 @@ class CheckCommandTests(Base):
         APIIncident.objects.update(created_at=timezone.now() - timedelta(days=api_health.INCIDENT_RETENTION_DAYS + 1))
         with mock.patch.dict("os.environ", {}, clear=True), override_settings(
                 GEMINI_API_KEY="", AGENTROUTER_API_KEY="", LLM_BACKUP_API_KEY="", AZURE_OPENAI_API_KEY="", WHISPER_API_KEY="",
-                EMAIL_HOST_PASSWORD="", FAWATERAK_API_KEY=""):
+                EMAIL_HOST_PASSWORD="", INDEXNOW_API_KEY=""):
             self._run()
         self.assertEqual(APIIncident.objects.count(), 0)
 

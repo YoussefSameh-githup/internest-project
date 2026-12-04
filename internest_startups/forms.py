@@ -4,16 +4,15 @@ import secrets
 from django import forms
 from django.contrib.auth import password_validation
 from django.contrib.auth.models import User
-from django.core.validators import FileExtensionValidator
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from internest_core.models import PartnerProfile, validate_max_file_size
-from internest_core.upload_security import UPLOAD_VALIDATORS
+from internest_core.forms import terms_consent_field
+from internest_core.models import PartnerProfile
 
 from .completion import PLACEHOLDER_PREFIX
-from .models import CompanyProfile, FoundingSeat
-from .pricing import OTHER_COUNTRY
+from .models import CompanyProfile
+from .countries import OTHER_COUNTRY
 
 _input = {"class": "form-control"}
 
@@ -23,6 +22,7 @@ class StartupSignupForm(forms.Form):
     email = forms.EmailField(label=_("Work email"), widget=forms.EmailInput(attrs={**_input, "autocomplete": "email"}))
     password1 = forms.CharField(label=_("Password"), widget=forms.PasswordInput(attrs={**_input, "autocomplete": "new-password"}))
     password2 = forms.CharField(label=_("Confirm password"), widget=forms.PasswordInput(attrs={**_input, "autocomplete": "new-password"}))
+    accept_terms = terms_consent_field()
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
@@ -91,7 +91,7 @@ class CompanyIdentityForm(forms.ModelForm):
 
     class Meta:
         model = PartnerProfile
-        fields = ["logo", "company_name", "official_email", "country_of_registration", "custom_country", "custom_country_in_europe",
+        fields = ["logo", "company_name", "official_email", "country_of_registration", "custom_country",
                   "official_website", "linkedin_url", "facebook_url", "twitter_url", "instagram_url"]
         labels = {
             "country_of_registration": _("Country of commercial registration"),
@@ -108,12 +108,11 @@ class CompanyIdentityForm(forms.ModelForm):
                    for f in ["official_website", "linkedin_url", "facebook_url", "twitter_url", "instagram_url"]}
         widgets["company_name"] = forms.TextInput(attrs=_input)
         widgets["custom_country"] = forms.TextInput(attrs={**_input, "data-other-of": "country_of_registration", "maxlength": 80})
-        widgets["custom_country_in_europe"] = forms.CheckboxInput(attrs={"data-other-of": "country_of_registration"})
         widgets["logo"] = forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg,image/webp", "class": "logo-upload__input"})
         widgets["official_email"] = forms.EmailInput(attrs={**_input, "placeholder": "contact@company.com", "dir": "ltr"})
 
     def __init__(self, *args, **kwargs):
-        from .pricing import COUNTRY_CHOICES
+        from .countries import COUNTRY_CHOICES
 
         super().__init__(*args, **kwargs)
         if self.instance.company_name.startswith(PLACEHOLDER_PREFIX):
@@ -122,18 +121,18 @@ class CompanyIdentityForm(forms.ModelForm):
         country = self.fields["country_of_registration"]
         country.widget = forms.Select(choices=[("", "—")] + COUNTRY_CHOICES, attrs={"class": "form-select"})
         country.required = True
-        country.help_text = _("Sets your Pro pricing currency. It can only be changed by our team after verification.")
+        country.help_text = _("Part of your verified identity: it can only be changed by our team after verification.")
         if self.instance.is_fully_verified and self.instance.country_of_registration:
-            country.disabled = True  # pricing region is locked once an admin verified the company
-            self.fields["custom_country"].disabled = self.fields["custom_country_in_europe"].disabled = True
+            country.disabled = True  # locked once an admin verified the company
+            self.fields["custom_country"].disabled = True
 
     def clean(self):
         data = super().clean()
         if data.get("country_of_registration") == OTHER_COUNTRY:
             if not data.get("custom_country"):
                 self.add_error("custom_country", _("Type your country of registration."))
-        else:  # a listed country: no free-text name and no manual region
-            data["custom_country"], data["custom_country_in_europe"] = "", False
+        else:  # a listed country: no free-text name
+            data["custom_country"] = ""
         if not any(data.get(f) for f in ("linkedin_url", "facebook_url", "twitter_url", "instagram_url")):
             raise forms.ValidationError(_("Add at least one social media link (LinkedIn, Facebook, Twitter or Instagram)."))
         return data
@@ -192,69 +191,3 @@ class CompanyProfileForm(forms.ModelForm):
         if year > timezone.now().year:
             raise forms.ValidationError(_("The founded year cannot be in the future."))
         return year
-
-
-
-
-class CheckoutForm(forms.Form):
-    """Buyer details sent to the payment gateway, plus explicit consent to the terms and refund policy."""
-
-    customer_name = forms.CharField(label=_("Full name"), min_length=3, max_length=120)
-    customer_email = forms.EmailField(label=_("Email"))
-    customer_phone = forms.CharField(label=_("Mobile number"), max_length=20)
-    accept_terms = forms.BooleanField(error_messages={"required": _("Please accept the terms and the refund policy to continue.")})
-    # Manual transfer (InstaPay in Egypt, RedotPay abroad): the receipt is required, the reference is optional.
-    payment_proof = forms.FileField(label=_("Payment receipt (screenshot or PDF)"), required=False,
-                                    validators=[FileExtensionValidator(["png", "jpg", "jpeg", "webp", "pdf"]), validate_max_file_size,
-                                                *UPLOAD_VALIDATORS])
-    payment_reference = forms.CharField(label=_("Transfer reference (optional)"), max_length=64, required=False)
-    # The one opportunity the Hiring Pass is for: only the company's own open opportunities are accepted (server-side).
-    internship = forms.ModelChoiceField(label=_("Opportunity this pass is for"), queryset=None, empty_label=None,
-                                        error_messages={"invalid_choice": _("Choose one of your open opportunities."),
-                                                        "required": _("Choose one of your open opportunities.")})
-
-    def __init__(self, *args, egypt=True, manual=True, opportunities=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["internship"].queryset = opportunities
-        self.egypt = egypt
-        if manual:
-            self.fields["payment_proof"].required = True
-            self.fields["payment_proof"].error_messages["required"] = _("Upload a screenshot of your transfer receipt so we can verify it.")
-        else:  # paid online through the gateway
-            del self.fields["payment_proof"], self.fields["payment_reference"]
-
-    def clean_customer_phone(self):
-        digits = re.sub(r"[\s\-()]", "", self.cleaned_data["customer_phone"])
-        if self.egypt:
-            digits = re.sub(r"^(\+?20)(?=1)", "0", digits)
-            if not re.fullmatch(r"01[0125]\d{8}", digits):
-                raise forms.ValidationError(_("Enter an Egyptian mobile number, e.g. 01012345678."))
-        elif not re.fullmatch(r"\+?\d{8,15}", digits):
-            raise forms.ValidationError(_("Enter a valid phone number with its country code."))
-        return digits
-
-
-class FoundingClaimForm(forms.Form):
-    internship = forms.ModelChoiceField(label=_("Opportunity for your free Hiring Pass"), queryset=None, empty_label=None,
-                                        error_messages={"invalid_choice": _("Choose one of your open opportunities."),
-                                                        "required": _("Choose one of your open opportunities.")})
-
-    def __init__(self, *args, opportunities=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["internship"].queryset = opportunities
-
-
-class FoundingFeedbackForm(forms.ModelForm):
-    """Optional, structured feedback. No answer is required and none is pre-filled."""
-
-    class Meta:
-        model = FoundingSeat
-        fields = ["found_candidates", "candidates_contacted", "trust_in_verification", "would_pay", "missing"]
-        widgets = {"found_candidates": forms.RadioSelect, "would_pay": forms.RadioSelect,
-                   "missing": forms.Textarea(attrs={"rows": 4})}
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for name in ("found_candidates", "would_pay"):
-            self.fields[name].choices = [c for c in self.fields[name].choices if c[0]]  # no "-------" radio
-            self.fields[name].required = False

@@ -167,21 +167,12 @@ class OwnershipTests(Base):
                                                          "student": self.other_student.pk})
         self.assertEqual(list(SkillCertificate.objects.values_list("student", flat=True)), [self.student.pk])
 
-    def test_company_cannot_open_another_companys_order(self):
-        order = ProUpgradeRequest.objects.create(partner=self.free, list_price=100, final_price=100)
-        self.client.force_login(self.pro_user)
-        resp = self.client.get(reverse("checkout_return", args=[order.pk, "success"]))
-        self.assertNotEqual(resp.status_code, 200)
-        order.refresh_from_db()
-        self.assertEqual(order.status, ProUpgradeRequest.STATUS_PENDING)
-
 
 # ---------------------------------------------------------------- audit 2: hardening regressions
 from django.core.exceptions import ValidationError  # noqa: E402
-from django.test import Client, RequestFactory  # noqa: E402
+from django.test import Client  # noqa: E402
 
 from internest_core.models import Application, Internship, PartnerProfile  # noqa: E402
-from internest_startups.models import PromoCode  # noqa: E402
 
 
 @override_settings(MEDIA_ROOT=MEDIA)
@@ -214,7 +205,7 @@ class SessionAndCsrfTests(Base):
     def test_state_changes_need_a_csrf_token(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.pro_user)
-        self.assertEqual(client.post(reverse("checkout"), {"action": "cancel_pending"}).status_code, 403)
+        self.assertEqual(client.post(reverse("startup_logo_update")).status_code, 403)
         self.assertEqual(client.post(reverse("logout")).status_code, 403)
         client.force_login(self.student_user)
         self.assertEqual(client.post(reverse("certificate_submit"), {"skill": self.skill.pk, "title": "x", "url": "https://e.x/c"}).status_code, 403)
@@ -257,36 +248,36 @@ class XssAndIdorTests(Base):
         self.assertEqual(self.client.get(reverse("skills_student_report", args=[self.student.pk])).status_code, 403)
 
 
-class PaymentIntegrityTests(Base):
-    def _order(self, partner, promo=None, status=ProUpgradeRequest.STATUS_PENDING):
-        return ProUpgradeRequest.objects.create(partner=partner, list_price=800, final_price=400 if promo else 800, promo_code=promo, status=status)
+class RetiredPaymentRecordTests(Base):
+    """Company payments were removed: old orders stay as read-only records that nobody can activate, edit or delete."""
 
-    def test_single_use_promo_is_reserved_by_an_open_order(self):
-        promo = PromoCode.objects.create(code="ONCE", discount_percent=50, max_uses=1)
-        self.assertTrue(promo.is_valid())
-        order = self._order(self.pro, promo, ProUpgradeRequest.STATUS_VERIFYING)
-        self.assertFalse(promo.is_valid())  # nobody else can apply it while that order is open
-        order.status = ProUpgradeRequest.STATUS_CANCELLED
-        order.save(update_fields=["status"])
-        self.assertTrue(promo.is_valid())
+    def setUp(self):
+        super().setUp()
+        self.order = ProUpgradeRequest.objects.create(partner=self.free, list_price=800, final_price=800,
+                                                      status=ProUpgradeRequest.STATUS_VERIFYING)
+        self.boss = User.objects.create_superuser("boss", "boss@example.com", "pw")
 
-    def test_admin_activation_ignores_get_requests(self):
-        order = self._order(self.free, status=ProUpgradeRequest.STATUS_VERIFYING)
-        self.client.force_login(User.objects.create_superuser("boss", "boss@example.com", "pw"))
-        url = reverse("admin:internest_startups_proupgraderequest_changelist")
-        self.client.get(url, {"action": "activate_requests", "_selected_action": order.pk})
-        order.refresh_from_db()
-        self.assertEqual(order.status, ProUpgradeRequest.STATUS_VERIFYING)
-        csrf_client = Client(enforce_csrf_checks=True)
-        csrf_client.force_login(User.objects.get(username="boss"))
-        self.assertEqual(csrf_client.post(url, {"action": "activate_requests", "_selected_action": [order.pk]}).status_code, 403)
-        order.refresh_from_db()
-        self.assertEqual(order.status, ProUpgradeRequest.STATUS_VERIFYING)
+    def test_admin_cannot_activate_change_or_delete_an_old_order(self):
+        self.client.force_login(self.boss)
+        changelist = reverse("admin:internest_startups_proupgraderequest_changelist")
+        self.assertEqual(self.client.get(changelist).status_code, 200)  # still readable as a record
+        self.client.post(changelist, {"action": "activate_requests", "_selected_action": [self.order.pk]})
+        self.client.post(changelist, {"action": "delete_selected", "_selected_action": [self.order.pk], "post": "yes"})
+        change = reverse("admin:internest_startups_proupgraderequest_change", args=[self.order.pk])
+        self.client.post(change, {"status": ProUpgradeRequest.STATUS_ACTIVE})
+        self.assertEqual(self.client.get(reverse("admin:internest_startups_proupgraderequest_add")).status_code, 403)
+        self.assertEqual(self.client.post(reverse("admin:internest_startups_proupgraderequest_delete", args=[self.order.pk]),
+                                          {"post": "yes"}).status_code, 403)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, ProUpgradeRequest.STATUS_VERIFYING)
+        from internest_startups.models import HiringPass
+        self.assertFalse(HiringPass.objects.exists())
 
-    def test_pricing_ignores_spoofed_forwarded_for(self):
-        from internest_startups.pricing import _client_ip
-        request = RequestFactory().get("/", HTTP_X_FORWARDED_FOR="41.0.0.1", REMOTE_ADDR="10.0.0.9")
-        self.assertEqual(_client_ip(request), "10.0.0.9")
+    def test_no_company_can_reach_an_order_page(self):
+        for user in (self.free_user, self.pro_user):
+            self.client.force_login(user)
+            for url in (f"/checkout/{self.order.pk}/success/", f"/startups/payments/{self.order.pk}/", "/checkout/"):
+                self.assertEqual(self.client.get(url).status_code, 404)
 
 
 @override_settings(RATELIMIT_ENABLED=True)

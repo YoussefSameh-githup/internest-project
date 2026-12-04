@@ -237,6 +237,15 @@ class TaskQuizForm(forms.Form):
 # ---------------------------------
 # --- (✨ 6. فورم التسجيل المخصص (CustomStudentSignupForm) ✨) ---
 # ---------------------------------
+def terms_consent_field():
+    """Required "I agree to the Terms and Privacy Policy" box for every sign-up form (the template writes the label
+    with links: components/terms_consent.html). The view records the time in the profile's terms_accepted_at."""
+    return forms.BooleanField(
+        required=True, label=_("I agree to the Terms and the Privacy Policy"),
+        error_messages={"required": _("Please accept the Terms and the Privacy Policy to create an account.")},
+    )
+
+
 class CustomStudentSignupForm(UserCreationForm):
     personal_email = forms.EmailField(
         label=_("Personal email"),
@@ -244,6 +253,7 @@ class CustomStudentSignupForm(UserCreationForm):
         required=True,
         help_text=_("We'll send opportunity notifications to this email.")
     )
+    accept_terms = terms_consent_field()
 
     class Meta(UserCreationForm.Meta):
         pass

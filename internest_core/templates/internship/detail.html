@@ -1,5 +1,5 @@
 {% extends 'internship/base.html' %}
-{% load static i18n startup_tags %}
+{% load static i18n %}
 
 {% block title %}{{ internship.title }} — {{ internship.partner.company_name }}{% endblock %}
 
@@ -13,7 +13,6 @@
         <div style="display: grid; grid-template-columns: 1fr auto; gap: var(--space-6); align-items: start;">
             <div>
                 <div class="flex items-center gap-3 mb-3" style="flex-wrap: wrap;">
-                    {% if internship.partner|is_pro_partner %}<span class="pro-badge" title="Internest Pro">PRO</span>{% endif %}
                     {% if internship.is_expired %}<span class="badge badge--danger badge--lg">{% trans "Expired" %}</span>{% endif %}
                     {% if not internship.is_expired and internship.is_active %}<span class="badge badge--success badge--lg"><i class="bi bi-check-circle-fill"></i> {% trans "Active" %}</span>{% endif %}
                 </div>
@@ -56,8 +55,11 @@
                             <p class="mt-2 mb-0"><span class="remote-badge">💻 {% trans "Remote / online opportunity" %}</span></p>
                         {% else %}
                             <p class="fw-bold mt-2 mb-0"><i class="bi bi-geo-alt text-accent"></i> {{ internship.location }}</p>
-                            <iframe class="map-preview mt-3" title="{% trans 'Location map' %}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-                                    src="https://maps.google.com/maps?q={{ internship.location|urlencode }}&output=embed"></iframe>
+                            <div class="mt-3"><button type="button" class="map-load" data-map-title="{% trans 'Location map' %}"
+                                    data-map-src="https://maps.google.com/maps?q={{ internship.location|urlencode }}&output=embed">
+                                <span><i class="bi bi-map" aria-hidden="true"></i> {% trans "Show map" %}</span>
+                                <small>{% trans "Loads Google Maps" %}</small>
+                            </button></div>
                         {% endif %}
                     </div>
                     <div>

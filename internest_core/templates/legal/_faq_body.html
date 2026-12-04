@@ -1,0 +1,11 @@
+{% load i18n %}
+<h1>{% trans "Questions about Internest" %}</h1>
+<p class="lg-updated">{% trans "Last updated:" %} <time datetime="{{ updated|date:'Y-m-d' }}">{{ updated|date:"Y/m/d" }}</time></p>
+{% url 'trust' as trust_url %}
+<p>{% blocktrans %}Short answers to the questions students, startups and universities ask most. For the full rules and their limits, see <a href="{{ trust_url }}">Why trust Internest?</a>{% endblocktrans %}</p>
+{% for item in faq_items %}
+<section aria-labelledby="faq-{{ item.id }}">
+    <h2 id="faq-{{ item.id }}">{{ item.question }}</h2>
+    <p>{{ item.answer }}{% if item.link %} <a href="{{ item.link }}">{% trans "Learn more" %}</a>{% endif %}</p>
+</section>
+{% endfor %}

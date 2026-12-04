@@ -54,9 +54,8 @@ def daily_summary(prefs, now=None) -> bool:
     data = metrics.overview(1)
     t, g = data["totals"], data["growth"]
     summary = {"new_users": g["users"]["current"], "new_applications": g["applications"]["current"],
-               "new_internships": g["internships"]["current"], "payments": g["payments"]["current"],
-               "open_internships": t["open_internships"], "pending_companies": t["pending_companies"],
-               "orders_to_verify": t["orders_to_verify"]}
+               "new_internships": g["internships"]["current"],
+               "open_internships": t["open_internships"], "pending_companies": t["pending_companies"]}
     event = events.emit("summary.daily", summary, dedupe_key=f"summary:{now.date().isoformat()}")
     if event is None:
         return False  # already sent today

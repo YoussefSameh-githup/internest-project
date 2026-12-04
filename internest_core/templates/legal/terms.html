@@ -10,6 +10,7 @@
 
 <h2>1. الحسابات</h2>
 <ul>
+    <li>يجب أن يكون عمرك 18 عاماً أو أكثر لإنشاء حساب. إذا كان عمرك أقل من 18 عاماً، فلا تستخدم Internest إلا بموافقة ولي أمرك أو الوصي القانوني عليك.</li>
     <li>يجب أن تكون البيانات التي تقدمها صحيحة ومحدّثة، وأن تحافظ على سرية كلمة المرور.</li>
     <li>حساب واحد لكل شخص أو شركة. يلزم التحقق من البريد الإلكتروني لاستخدام المنصة.</li>
     <li>يحق لنا إيقاف أي حساب ينتهك هذه الشروط.</li>
@@ -31,15 +32,12 @@
     <li>تقييمات الطلاب وخطابات التوصية التي تصدرها الشركة يجب أن تكون صادقة وتعكس العمل الفعلي.</li>
 </ul>
 
-<h2>4. الباقات (المجانية وباقة التوظيف)</h2>
+<h2>4. استخدام الشركات مجاني</h2>
 <ul>
-    <li><strong>الباقة المجانية (0 جنيه):</strong> تسجيل الشركة وملفها، نشر فرصة واحدة شهرياً، أعداد المرشحين المتحقَّق منهم، وملخصات مجهولة الهوية للشركات الموثَّقة.</li>
-    <li><strong>باقة التوظيف (Hiring Pass):</strong> <strong>{{ pass_amount }} جنيه مصري</strong> لفرصة واحدة ولمدة {{ pass_days }} يوماً، تشمل البحث الكامل في قاعدة المواهب والدعوات لتلك الفرصة والتقارير الكاملة لمتقدميها. للشركات المسجلة خارج مصر سعرها <bdi>{{ pass_usd }}</bdi> أو <bdi>{{ pass_eur }}</bdi> لأوروبا، بنفس المزايا والمدة وسياسة الاسترداد. المبلغ الظاهر عند الدفع هو المبلغ النهائي.</li>
-    <li>تُدفع الباقة <strong>مرة واحدة</strong> عبر تحويل InstaPay أو بوابة «فواتيرك» وتُفعّل بعد تأكيد الدفع من فريقنا، و<strong>لا تتجدد تلقائياً</strong>.</li>
-    <li><strong>Founding 20:</strong> أول {{ founding_limit }} شركات موثَّقة وملفها مكتمل تطلبها تحصل على باقة توظيف واحدة مجاناً. لا يتم التسجيل تلقائياً، والتقييم بعدها اختياري ولا يُشترط أن يكون إيجابياً.</li>
-    <li>اشتراكات Internest Pro التي تمت قبل {{ change_date|date:"Y/m/d" }} تظل فعالة بشروطها حتى نهاية مدتها، ولم تعد تُباع.</li>
-    <li>أكواد الخصم تُطبق مرة واحدة على الطلب ولا تُستبدل نقداً.</li>
-    <li>الإلغاء والاسترجاع يخضعان لـ<a href="{% url 'refund_policy' %}">سياسة الاسترجاع والإلغاء</a>.</li>
+    <li>استخدام Internest <strong>مجاني للشركات</strong>: لا توجد باقات أو اشتراكات أو مدفوعات للشركات.</li>
+    <li>بعد أن يتحقق فريقنا من الشركة: نشر فرصة واحدة شهرياً (بعد مراجعة الفرصة)، البحث الكامل في قاعدة المواهب، دعوة المرشحين للتقديم، التقارير الكاملة للمتقدمين، ومهام الفرز.</li>
+    <li>قبل التحقق تظهر للشركة أعداد المرشحين المتحقَّق منهم فقط.</li>
+    <li>المدفوعات التي تمت قبل إيقاف مدفوعات الشركات تخضع لـ<a href="{% url 'refund_policy' %}">سياسة الاسترجاع</a>.</li>
 </ul>
 
 <h2>5. المحتوى والملكية الفكرية</h2>
@@ -63,6 +61,7 @@
 
 <h2>1. Accounts</h2>
 <ul>
+    <li>You must be 18 or older to create an account. If you are under 18, use Internest only with the consent of your parent or legal guardian.</li>
     <li>The information you provide must be accurate and up to date, and you must keep your password confidential.</li>
     <li>One account per person or company. Email verification is required to use the platform.</li>
     <li>We may suspend any account that breaks these terms.</li>
@@ -84,15 +83,12 @@
     <li>Ratings and recommendation letters you issue must be honest and reflect the actual work.</li>
 </ul>
 
-<h2>4. Plans (Free and Hiring Pass)</h2>
+<h2>4. Free for companies</h2>
 <ul>
-    <li><strong>Free (EGP 0):</strong> company registration and profile, one opportunity post per month, verified candidate numbers, and anonymous summaries for verified companies.</li>
-    <li><strong>Hiring Pass:</strong> <strong>EGP {{ pass_amount }}</strong> for one opportunity for {{ pass_days }} days, with full Talent Pool search, invitations to that opportunity and full reports on its applicants. Companies registered outside Egypt pay {{ pass_usd }}, or {{ pass_eur }} in Europe, with the same features, duration and refund policy. The amount shown at checkout is the final amount.</li>
-    <li>The pass is paid <strong>once</strong> by InstaPay transfer or through the Fawaterak gateway, is activated once our team confirms the payment, and <strong>never renews automatically</strong>.</li>
-    <li><strong>Founding 20:</strong> the first {{ founding_limit }} verified companies with a complete profile that ask get one Hiring Pass free. Nobody is enrolled automatically, and feedback afterwards is optional and does not have to be positive.</li>
-    <li>Internest Pro subscriptions bought before {{ change_date|date:"F j, Y" }} keep working on their terms until they end; Pro is no longer sold.</li>
-    <li>Promo codes apply once per order and cannot be exchanged for cash.</li>
-    <li>Cancellations and refunds follow our <a href="{% url 'refund_policy' %}">Refund &amp; Cancellation Policy</a>.</li>
+    <li>Internest is <strong>free for companies</strong>: there are no plans, subscriptions or payments for companies.</li>
+    <li>Once our team verifies a company: one opportunity post per month (published after review), full Talent Pool search, invitations to apply, full reports on applicants, and screening tasks.</li>
+    <li>Before verification, a company sees verified candidate numbers only.</li>
+    <li>Payments made before company payments were discontinued follow our <a href="{% url 'refund_policy' %}">Refund Policy</a>.</li>
 </ul>
 
 <h2>5. Content and intellectual property</h2>

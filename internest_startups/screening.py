@@ -1,10 +1,9 @@
 """Employer screening tasks (Phase 2): a short real task the company attaches to one opportunity.
 
 Every applicant to that opportunity submits an answer before a due date; the company scores it against its own
-criteria; when the task is marked required, only applicants who passed it can be shortlisted. Creating or changing a
-task is a paid feature (the opportunity must be covered by a Hiring Pass or a legacy Pro subscription). Scoring keeps
-working after the pass ends, and the company can always make the task optional or extend the time, so no applicant is
-stuck behind it.
+criteria; when the task is marked required, only applicants who passed it can be shortlisted. Creating, changing and
+scoring a task is free for verified companies on their own opportunities. If a company's verification is paused, it can
+still make the task optional or extend the time, so no applicant is stuck behind it.
 
 Near-identical answers from two applicants are flagged for the company to look at. A flag is a reason to look closer,
 never proof of copying.

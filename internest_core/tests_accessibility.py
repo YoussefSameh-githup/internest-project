@@ -116,8 +116,12 @@ class AccessibilityTests(ApplicationsBase):
     def test_company_pages(self):
         self.client.force_login(self.founder)
         self._check([reverse("partner_dashboard"), reverse("partner_dashboard_section", args=["applicants"]),
-                     reverse("partner_applicant", args=[self.app.pk]), reverse("talent_pool_preview"), reverse("startup_upgrade"),
-                     reverse("checkout"), reverse("startup_company_profile"), reverse("lounge_feed")])
+                     reverse("partner_applicant", args=[self.app.pk]), reverse("talent_pool"),
+                     reverse("startup_company_profile"), reverse("lounge_feed")])
+        from internest_core.models import PartnerProfile
+
+        PartnerProfile.objects.filter(pk=self.partner.pk).update(is_fully_verified=False)
+        self._check([reverse("talent_pool_preview")])
 
     def test_menu_button_is_accessible(self):
         html = self.client.get(reverse("landing")).content.decode()

@@ -1,5 +1,5 @@
 {% extends 'internship/base.html' %}
-{% load static i18n startup_tags %}
+{% load static i18n %}
 
 {% block title %}{% trans "Browse internships" %} — Internest{% endblock %}
 
@@ -47,8 +47,7 @@
 
         <div class="ol-grid">
             {% for internship in internships %}
-                {% with pro=internship.partner|is_pro_partner %}
-                <article class="ol-card {% if pro %}ol-card--pro{% endif %} fade-up">
+                <article class="ol-card fade-up">
                     <header class="ol-card__head">
                         {% include "components/logo.html" with company=internship.partner %}
                         <div class="ol-card__company">
@@ -60,7 +59,6 @@
                                 {% if internship.is_online %}💻 {% trans "Online" %}{% else %}<i class="bi bi-geo-alt-fill"></i> {{ internship.location }}{% endif %}
                             </span>
                         </div>
-                        {% if pro %}<span class="pro-badge" title="Internest Pro">PRO</span>{% endif %}
                     </header>
 
                     <h3 class="ol-card__title">{{ internship.title }}</h3>
@@ -89,7 +87,6 @@
                         {% endif %}
                     </footer>
                 </article>
-                {% endwith %}
             {% empty %}
                 <div class="ol-empty">
                     <svg viewBox="0 0 220 150" width="220" height="150" aria-hidden="true">

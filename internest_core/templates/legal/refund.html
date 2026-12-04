@@ -1,95 +1,73 @@
 {% extends 'legal/_layout.html' %}
 {% load i18n %}
 
-{% block title %}{% trans "Refund and availability policy" %} — Internest{% endblock %}
+{% block title %}{% trans "Refund policy" %} — Internest{% endblock %}
 
 {% block ar %}
-<h1>سياسة الاسترجاع والإتاحة</h1>
+<h1>سياسة الاسترجاع</h1>
 <p class="lg-updated">آخر تحديث: {{ updated|date:"Y/m/d" }}</p>
-<p>تنطبق هذه السياسة على المدفوعات التي تتم على Internest: <strong>باقة التوظيف (Hiring Pass)</strong> للشركات بسعر <strong>{{ pass_amount }} جنيه مصري</strong> (أو <bdi>{{ pass_usd }}</bdi> / <bdi>{{ pass_eur }}</bdi> للشركات خارج مصر) لفرصة واحدة ولمدة {{ pass_days }} يوماً بدفعة واحدة، وطلبات اشتراك Internest Pro التي تمت قبل {{ change_date|date:"Y/m/d" }}، والكورسات المدفوعة.</p>
+<p>استخدام Internest مجاني للشركات، فلا توجد مدفوعات جديدة للشركات. تنطبق هذه السياسة على <strong>الكورسات المدفوعة</strong>، وعلى <strong>مدفوعات الشركات التي تمت قبل إيقافها</strong> (اشتراكات Internest Pro وباقات التوظيف).</p>
 
-<h2>1. لا تجديد تلقائي</h2>
+<h2>1. الكورسات المدفوعة</h2>
 <ul>
-    <li>باقة التوظيف تُدفع <strong>مرة واحدة</strong> وتنتهي وحدها بعد {{ pass_days }} يوماً. لا يوجد اشتراك متكرر ولا خصم لاحق.</li>
-    <li>يمكن إلغاء أي طلب لم يُدفع بعد دون أي رسوم.</li>
+    <li>استرجاع كامل خلال 7 أيام من الشراء إذا لم تبدأ الكورس أو لم تحصل على شهادته.</li>
 </ul>
 
-<h2>2. ضمان الإتاحة: متى تسترد المبلغ كاملاً</h2>
-<p>نسجّل تلقائياً، لحظة بدء الباقة، عدد المرشحين المؤهلين لفرصتك. لو كان العدد أقل من الحد الأدنى، يحق لك استرداد المبلغ كاملاً:</p>
+<h2>2. مدفوعات الشركات السابقة</h2>
 <ul>
-    <li><strong>المهارات المشمولة:</strong> المهارات المطلوبة المكتوبة في الفرصة التي اشتريت لها الباقة. لو لم تحدد الفرصة مهارات مطلوبة، يُحسب العدد على كل المرشحين المتحقَّق منهم.</li>
-    <li><strong>شروط المرشح:</strong> حساب طالب نشط، وافق على الظهور في قاعدة المواهب، ولديه واحدة على الأقل من هذه المهارات متحقَّق منها (اجتاز التحدي دون مهارة فرعية ضعيفة، أو شغل حر أو شهادة أو كورس معتمد تمت مراجعته). الدرجة العالية وحدها لا تُحسب.</li>
-    <li><strong>الحد الأدنى:</strong> {{ min_available }} مرشحين.</li>
-    <li><strong>المكان:</strong> يُحسب المرشحون أينما كانوا؛ لا نضمن محافظة أو مدينة بعينها.</li>
-    <li><strong>المدة:</strong> يُقاس العدد عند بدء الباقة، ويُقدَّم طلب الاسترجاع خلال 7 أيام من بدئها.</li>
+    <li>تظل خاضعة للشروط التي بيعت بها. تواصل معنا وسنراجع طلبك.</li>
 </ul>
-<div class="lg-box">هذا ضمان إتاحة وليس ضمان توظيف: لا نضمن أن يرد المرشحون أو يقبلوا العرض. تظهر الأعداد الحالية لكل فرصة قبل الدفع في صفحة الدفع.</div>
 
-<h2>3. حالات أخرى</h2>
+<h2>3. الخصم المكرر أو الخطأ الفني</h2>
 <ul>
-    <li><strong>الخصم المكرر أو الخطأ الفني:</strong> استرجاع كامل للمبلغ الزائد في جميع الأحوال.</li>
-    <li><strong>اشتراكات Pro قبل {{ change_date|date:"Y/m/d" }}:</strong> تظل خاضعة للشروط التي بيعت بها: استرجاع كامل خلال 7 أيام من الدفع إن لم تُستخدم مزاياها استخداماً فعلياً، وللاشتراك السنوي استرجاع جزئي للأشهر الكاملة غير المستخدمة.</li>
-    <li><strong>باقة Founding 20:</strong> مجانية، فلا يوجد مبلغ للاسترجاع.</li>
-    <li><strong>الكورسات المدفوعة:</strong> استرجاع كامل خلال 7 أيام من الشراء إذا لم تبدأ الكورس أو لم تحصل على شهادته.</li>
+    <li>استرجاع كامل للمبلغ الزائد في جميع الأحوال.</li>
 </ul>
 
 <h2>4. حالات لا يُسترد فيها المبلغ</h2>
 <ul>
-    <li>باقة توظيف كان عدد المرشحين المؤهلين عند بدئها {{ min_available }} أو أكثر، أو طُلب استرجاعها بعد 7 أيام من بدئها.</li>
     <li>الحسابات التي تم إيقافها بسبب مخالفة <a href="{% url 'terms' %}">الشروط والأحكام</a>.</li>
 </ul>
 
 <h2>5. كيفية طلب الاسترجاع</h2>
-<p>أرسل بريداً إلى <a href="mailto:{{ SUPPORT_EMAIL }}">{{ SUPPORT_EMAIL }}</a> أو تواصل معنا على <a href="tel:{{ SUPPORT_PHONE_INTL }}" dir="ltr">{{ SUPPORT_PHONE }}</a> متضمناً: اسم الشركة، رقم الطلب، وسبب الطلب. نراجع العدد المسجّل عند بدء الباقة ونرد خلال 3 أيام عمل. كل استرجاع يراجعه ويوافق عليه فريقنا يدوياً؛ لا يوجد استرجاع تلقائي.</p>
+<p>أرسل بريداً إلى <a href="mailto:{{ SUPPORT_EMAIL }}">{{ SUPPORT_EMAIL }}</a> أو تواصل معنا على <a href="tel:{{ SUPPORT_PHONE_INTL }}" dir="ltr">{{ SUPPORT_PHONE }}</a> متضمناً: الاسم، رقم الطلب، وسبب الطلب. نرد خلال 3 أيام عمل. كل استرجاع يراجعه ويوافق عليه فريقنا يدوياً؛ لا يوجد استرجاع تلقائي.</p>
 
 <h2>6. مدة تنفيذ الاسترجاع</h2>
-<div class="lg-box">بعد الموافقة، يُعاد المبلغ إلى وسيلة الدفع الأصلية (تحويل InstaPay أو بوابة «فواتيرك») خلال <strong>7 إلى 14 يوم عمل</strong>. قد تختلف مدة ظهور المبلغ حسب البنك أو المحفظة الإلكترونية.</div>
+<div class="lg-box">بعد الموافقة، يُعاد المبلغ إلى وسيلة الدفع الأصلية خلال <strong>7 إلى 14 يوم عمل</strong>. قد تختلف مدة ظهور المبلغ حسب البنك أو المحفظة الإلكترونية.</div>
 
 <h2>7. التواصل</h2>
 <p>Internest — القاهرة، مصر · <a href="mailto:{{ SUPPORT_EMAIL }}">{{ SUPPORT_EMAIL }}</a> · <a href="tel:{{ SUPPORT_PHONE_INTL }}" dir="ltr">{{ SUPPORT_PHONE }}</a></p>
 {% endblock %}
 
 {% block en %}
-<h1>Refund &amp; Availability Policy</h1>
+<h1>Refund Policy</h1>
 <p class="lg-updated">Last updated: {{ updated|date:"F j, Y" }}</p>
-<p>This policy covers payments made on Internest: the <strong>Hiring Pass</strong> for companies (<strong>EGP {{ pass_amount }}</strong>, or {{ pass_usd }} / {{ pass_eur }} for companies outside Egypt, for one opportunity, {{ pass_days }} days, paid once), Internest Pro orders placed before {{ change_date|date:"F j, Y" }}, and paid courses.</p>
+<p>Internest is free for companies, so companies make no new payments. This policy covers <strong>paid courses</strong> and <strong>company payments made before they were discontinued</strong> (Internest Pro subscriptions and Hiring Passes).</p>
 
-<h2>1. No automatic renewal</h2>
+<h2>1. Paid courses</h2>
 <ul>
-    <li>A Hiring Pass is paid <strong>once</strong> and ends on its own after {{ pass_days }} days. There is no recurring subscription and nothing is charged later.</li>
-    <li>An unpaid order can be cancelled at no charge.</li>
+    <li>A full refund within 7 days of purchase if you have not started the course or received its certificate.</li>
 </ul>
 
-<h2>2. Availability guarantee: when you get a full refund</h2>
-<p>When your pass starts, we automatically record how many qualified candidates match your opportunity. If that number is below the minimum, you can get a full refund:</p>
+<h2>2. Past company payments</h2>
 <ul>
-    <li><strong>Eligible skills:</strong> the required skills listed on the opportunity the pass is for. If the opportunity lists none, all verified candidates are counted.</li>
-    <li><strong>Candidate requirements:</strong> an active student account, opted in to the Talent Pool, holding at least one of those skills verified (passed the challenge with no weak sub-skill, or reviewed freelance work, certificate or accredited course). A high score alone does not count.</li>
-    <li><strong>Minimum count:</strong> {{ min_available }} candidates.</li>
-    <li><strong>Location:</strong> candidates are counted wherever they are; we do not guarantee a specific governorate or city.</li>
-    <li><strong>Time period:</strong> the count is taken when the pass starts; ask for the refund within 7 days of that date.</li>
+    <li>They keep the terms they were sold under. Contact us and we will review your request.</li>
 </ul>
-<div class="lg-box">This is an availability guarantee, not a hiring guarantee: we do not guarantee that candidates reply or accept an offer. The current count for each of your opportunities is shown at checkout before you pay.</div>
 
-<h2>3. Other cases</h2>
+<h2>3. Duplicate charges or technical errors</h2>
 <ul>
-    <li><strong>Duplicate charges or technical errors:</strong> the extra amount is always refunded in full.</li>
-    <li><strong>Pro subscriptions bought before {{ change_date|date:"F j, Y" }}:</strong> keep the terms they were sold under: a full refund within 7 days of payment if their features were not materially used, and for annual plans a partial refund for full unused months.</li>
-    <li><strong>Founding 20 passes:</strong> free, so there is nothing to refund.</li>
-    <li><strong>Paid courses:</strong> a full refund within 7 days of purchase if you have not started the course or received its certificate.</li>
+    <li>The extra amount is always refunded in full.</li>
 </ul>
 
 <h2>4. When refunds are not available</h2>
 <ul>
-    <li>A Hiring Pass whose recorded count at the start was {{ min_available }} or more, or a request made more than 7 days after the pass started.</li>
     <li>Accounts suspended for breaking our <a href="{% url 'terms' %}">Terms &amp; Conditions</a>.</li>
 </ul>
 
 <h2>5. How to request a refund</h2>
-<p>Email <a href="mailto:{{ SUPPORT_EMAIL }}">{{ SUPPORT_EMAIL }}</a> or call <a href="tel:{{ SUPPORT_PHONE_INTL }}">{{ SUPPORT_PHONE }}</a> with your company name, order number and the reason. We check the count recorded when your pass started and reply within 3 business days. Every refund is reviewed and approved by our team by hand; nothing is refunded automatically.</p>
+<p>Email <a href="mailto:{{ SUPPORT_EMAIL }}">{{ SUPPORT_EMAIL }}</a> or call <a href="tel:{{ SUPPORT_PHONE_INTL }}">{{ SUPPORT_PHONE }}</a> with your name, order number and the reason. We reply within 3 business days. Every refund is reviewed and approved by our team by hand; nothing is refunded automatically.</p>
 
 <h2>6. Processing time</h2>
-<div class="lg-box">Once approved, the amount is returned to your original payment method (InstaPay transfer or the Fawaterak gateway) within <strong>7–14 business days</strong>. The time it takes to appear may vary by bank or e-wallet.</div>
+<div class="lg-box">Once approved, the amount is returned to your original payment method within <strong>7–14 business days</strong>. The time it takes to appear may vary by bank or e-wallet.</div>
 
 <h2>7. Contact</h2>
 <p>Internest — Cairo, Egypt · <a href="mailto:{{ SUPPORT_EMAIL }}">{{ SUPPORT_EMAIL }}</a> · <a href="tel:{{ SUPPORT_PHONE_INTL }}">{{ SUPPORT_PHONE }}</a></p>

@@ -64,35 +64,13 @@
                         {% for value, label in tags %}<option value="{{ value }}" {% if form.category.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
                     </select>
                     <span class="ch-composer__hint"><i class="bi bi-shield-check"></i>
-                        {% if viewer_is_pro %}{% trans "Unlimited posting with your paid access" %}{% else %}{% blocktrans with n=hourly_limit %}Free accounts: up to {{ n }} posts per hour{% endblocktrans %}{% endif %}
+                        {% blocktrans with n=hourly_limit %}Up to {{ n }} posts per hour{% endblocktrans %}
                     </span>
                 </div>
             </form>
         </div>
 
         <aside class="ch-side">
-            <div class="ch-widget nw-widget--pro">
-                {% if viewer_legacy_pro %}
-                    <h4>👑 {% trans "You're on Internest Pro" %}</h4>
-                    <ul class="nw-perks">
-                        <li><i class="bi bi-infinity"></i> {% trans "Unlimited posting" %}</li>
-                        <li><i class="bi bi-pin-angle"></i> {% trans "Your new posts are pinned to the top of the feed for 72 hours." %}</li>
-                    </ul>
-                {% elif viewer_is_pro %}
-                    <h4>🎟️ {% trans "Your Hiring Pass is active" %}</h4>
-                    <ul class="nw-perks">
-                        <li><i class="bi bi-infinity"></i> {% trans "Unlimited posting" %}</li>
-                        <li><i class="bi bi-search"></i> {% trans "Direct talent search" %}</li>
-                    </ul>
-                {% else %}
-                    <h4>🎟️ {% trans "Hiring Pass" %}</h4>
-                    <ul class="nw-perks">
-                        <li><i class="bi bi-infinity"></i> {% trans "Unlimited posting" %}</li>
-                        <li><i class="bi bi-search"></i> {% trans "Direct talent search" %}</li>
-                    </ul>
-                    <a href="{% url 'startup_upgrade' %}" class="btn btn--primary btn--block">{% trans "See the Hiring Pass" %}</a>
-                {% endif %}
-            </div>
             <div class="ch-widget">
                 <h4>🛡️ {% trans "Professional space" %}</h4>
                 <p class="mb-0" style="font-size: 13px; color: #64748b;">{% trans "Posts and private messages with offensive language are blocked automatically, in Arabic and English." %}</p>
@@ -101,7 +79,6 @@
     </div>
 </section>
 
-{% if not viewer_is_pro %}{% include "startups/_upsell_modal.html" %}{% endif %}
 {% endblock %}
 
 {% block extra_scripts %}

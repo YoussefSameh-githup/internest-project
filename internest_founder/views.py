@@ -22,7 +22,6 @@ from internest_core.models import (
 )
 from internest_core.ratelimit import client_ip, hit
 from internest_skills.models import StudentSkill
-from internest_startups.models import ProUpgradeRequest
 
 from . import events, health, metrics, perf
 from .access import audit, founder_required
@@ -217,18 +216,6 @@ def applications(request):
               for c, l in Application.STATUS_CHOICES]
     return render(request, "founder/applications.html", _ctx(request, "applications", page=_page(request, qs), status=status,
                                                              q=q, funnel=funnel, total=total))
-
-
-# ---------------------------------------------------------------- finance
-@founder_required
-@require_GET
-def finance(request):
-    status = request.GET.get("status", "")
-    qs = ProUpgradeRequest.objects.select_related("partner").order_by("-created_at")
-    if status in dict(ProUpgradeRequest.STATUS_CHOICES):
-        qs = qs.filter(status=status)
-    return render(request, "founder/finance.html", _ctx(request, "finance", page=_page(request, qs), status=status,
-                                                        data=metrics.finance()))
 
 
 # ---------------------------------------------------------------- analytics

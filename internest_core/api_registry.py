@@ -174,13 +174,6 @@ register(ProviderSpec(
     dashboard_url="https://app.brevo.com/settings/keys/smtp",
 ))
 register(ProviderSpec(
-    key="fawaterak", name="Fawaterak", category="payments", role="Online payment gateway for Hiring Pass orders and paid courses",
-    impact="Checkout cannot create invoice links; customers can still pay by InstaPay / RedotPay with a receipt.",
-    degraded_behavior="The checkout page shows an error and offers the manual payment methods.",
-    env_var="FAWATERAK_API_KEY", key_setting="FAWATERAK_API_KEY", code_location="internest_startups/fawaterak.py: create_invoice_link",
-    dashboard_url="https://app.fawaterk.com/",
-))
-register(ProviderSpec(
     key="sentry", name="Sentry", category="other",
     role="Error and performance monitoring: every server error and a sample of page timings, with personal data stripped",
     impact="Errors still happen and are still logged on PythonAnywhere, but nobody is told about them and Sentry shows no new issues.",

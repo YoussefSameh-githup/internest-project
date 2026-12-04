@@ -81,6 +81,8 @@ class StudentProfile(models.Model):
     talent_pool_visible = models.BooleanField(default=False, db_index=True, verbose_name=_("Show me in the Talent Pool"))
     # Bulk "new opportunity" emails only; account emails (verification, shortlist, invitations) are always sent.
     email_new_opportunities = models.BooleanField(default=True, verbose_name=_("Email me about new opportunities"))
+    # When the student ticked "I agree to the Terms and Privacy Policy" at sign-up (null: social sign-up or older account).
+    terms_accepted_at = models.DateTimeField(null=True, blank=True, editable=False)
     # In-app notices still to show (keys from internest_core/notices.py). Lives on the profile every student page already
     # loads, so showing a notice costs no query.
     pending_notices = models.JSONField(default=list, blank=True, editable=False)
@@ -138,18 +140,12 @@ STATUS_CHOICES_SUBMISSION = [
 class PartnerProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE) 
     company_name = models.CharField(max_length=200, unique=True, verbose_name="اسم الشركة/الجهة")
-    # ISO country of the commercial register (startup onboarding). Sets the Pro pricing currency; locked once verified.
+    # ISO country of the commercial register (startup onboarding). Part of the verified identity; locked once verified.
     country_of_registration = models.CharField(max_length=2, blank=True, default="", verbose_name=_("Country of registration"))
-    # "Other" (XX) country: the name the company typed, and whether it is in Europe (EUR pricing) or not (USD).
+    # "Other" (XX) country: the name the company typed. `custom_country_in_europe` only chose the retired Hiring Pass
+    # currency: no longer read or written; dropped with the payment cleanup migration (see the payment removal report).
     custom_country = models.CharField(max_length=80, blank=True, default="", verbose_name=_("Country name"))
     custom_country_in_europe = models.BooleanField(default=False, verbose_name=_("This country is in Europe"))
-
-    @property
-    def pricing_currency(self):
-        """EGP for Egypt, EUR for Europe (listed or a European "Other"), USD everywhere else."""
-        from internest_startups.pricing import currency_for
-
-        return currency_for(self.country_of_registration, in_europe=self.custom_country_in_europe)
     partner_code = models.CharField(max_length=50, unique=True, help_text="الكود السري للدخول المخصص.")
     logo = models.ImageField(
         upload_to='partner_logos/', null=True, blank=True,
@@ -163,6 +159,8 @@ class PartnerProfile(models.Model):
     
     is_academic = models.BooleanField(default=False, verbose_name="هل هي جهة أكاديمية؟")
     official_website = models.URLField(max_length=200, blank=True, null=True, verbose_name="الموقع الرسمي")
+    # When the company account holder ticked "I agree to the Terms and Privacy Policy" at sign-up.
+    terms_accepted_at = models.DateTimeField(null=True, blank=True, editable=False)
     official_email = models.EmailField(blank=True, null=True, verbose_name="البريد الإلكتروني الرسمي")
     official_phone = models.CharField(max_length=20, blank=True, null=True, verbose_name="رقم التواصل الرسمي")
     linkedin_url = models.URLField(max_length=200, blank=True, null=True)

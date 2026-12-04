@@ -49,7 +49,7 @@
                 <li><strong>{% trans "Human review." %}</strong> {% blocktrans with d=rules.review_days %}A person from our team sets the final grade of every practical answer and looks at passing attempts that raised a server-side signal. We aim to do this within {{ d }} working days. An AI tool may suggest a grade; it never decides.{% endblocktrans %}</li>
                 <li><strong>{% trans "Retakes." %}</strong> {% blocktrans with h=rules.cooldown_hours %}A failed or ended attempt can be retaken after {{ h }} hours, with different questions where the bank allows.{% endblocktrans %}</li>
             </ol>
-            <p>{% trans "Companies with a Hiring Pass can add their own screening task to an opportunity and score it themselves, so they can test exactly what the role needs." %}</p>
+            <p>{% trans "Verified companies can add their own screening task to an opportunity and score it themselves, so they can test exactly what the role needs." %}</p>
         </section>
 
         <section id="integrity" class="tr-sec" aria-labelledby="h-integrity">
@@ -80,8 +80,8 @@
                     <h3>{% trans "Who sees what" %}</h3>
                     <ul class="tr-list">
                         <li>{% trans "Students choose whether to appear in the Talent Pool and can turn it off at any time." %}</li>
-                        <li>{% trans "In the Talent Pool, verified companies without a Hiring Pass see summaries without name, university, photo or contact details: major, study year and verified skills with a score range." %}</li>
-                        <li>{% trans "In the Talent Pool, companies with a Hiring Pass see name, university, bio, portfolio link, verified skills with exact scores and percentiles, and verified work experience." %}</li>
+                        <li>{% trans "Companies our team has not verified yet see only the number of verified candidates, never an individual candidate." %}</li>
+                        <li>{% trans "In the Talent Pool, verified companies see name, university, bio, portfolio link, verified skills with exact scores and percentiles, and verified work experience." %}</li>
                         <li>{% trans "A company a student applies to sees the student's name, university and verified skills." %}</li>
                         <li>{% trans "A university the student chooses to share with sees the student's skill report." %}</li>
                         <li>{% trans "Phone, email and CV are shared only after the student applies and agrees to share them, and the company shortlists or accepts them." %}</li>
@@ -104,7 +104,7 @@
 
         <section id="evidence" class="tr-sec" aria-labelledby="h-evidence">
             <h2 id="h-evidence">{% trans "Evidence companies can check" %}</h2>
-            <p>{% trans "For every verified skill of a candidate who applied to them, companies with a Hiring Pass for that opportunity see an evidence report: how the skill was verified, when, the test score when a test was the route, whether a practical task was part of it, and whether a person reviewed it." %}</p>
+            <p>{% trans "For every verified skill of a candidate who applied to them, verified companies see an evidence report: how the skill was verified, when, the test score when a test was the route, whether a practical task was part of it, and whether a person reviewed it." %}</p>
         </section>
 
         <section id="numbers" class="tr-sec" aria-labelledby="h-numbers">
@@ -167,8 +167,8 @@
         </section>
 
         <aside class="tr-cta">
-            <a href="{% url 'startup_upgrade' %}" class="btn btn--primary">{% trans "Plans for companies" %}</a>
-            <a href="{% url 'refund_policy' %}" class="btn btn--ghost">{% trans "Refund and availability policy" %}</a>
+            <a href="{% url 'startup_register' %}" class="btn btn--primary">{% trans "Register your company, free" %}</a>
+            <a href="{% url 'refund_policy' %}" class="btn btn--ghost">{% trans "Refund policy" %}</a>
         </aside>
     </div>
 </article>

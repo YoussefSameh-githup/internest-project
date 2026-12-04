@@ -106,12 +106,12 @@ class AlertEmailTests(MonitorBase):
         self.assertIs(caught.exception, sentinel)
 
     def test_error_status_in_a_returned_response_alerts_and_returns_it(self):
-        resp = httpx.Response(401, text="Unauthorized", request=httpx.Request("POST", "https://pay.example.test"))
-        self.assertIs(mon.monitored_api_call("Fawaterak", "Payment invoice link", lambda: resp), resp)
+        resp = httpx.Response(401, text="Unauthorized", request=httpx.Request("POST", "https://api.example.test"))
+        self.assertIs(mon.monitored_api_call("ExampleAPI", "Example call", lambda: resp), resp)
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("HTTP status  : 401", mail.outbox[0].body)
-        ok = httpx.Response(200, json={"ok": True}, request=httpx.Request("POST", "https://pay.example.test"))
-        self.assertIs(mon.monitored_api_call("Fawaterak", "x", lambda: ok), ok)
+        ok = httpx.Response(200, json={"ok": True}, request=httpx.Request("POST", "https://api.example.test"))
+        self.assertIs(mon.monitored_api_call("ExampleAPI", "x", lambda: ok), ok)
         self.assertEqual(len(mail.outbox), 1)
 
     def test_decorator_client_and_feature_context(self):
@@ -322,18 +322,6 @@ class WiringTests(TestCase):
         with mock.patch.object(quizgen, "build_system_prompt", return_value="s"), mock.patch.object(quizgen, "build_user_prompt", return_value="u"):
             quizgen.request_raw_items(mock.Mock(), chat=fake_chat)
         self.assertEqual(seen, ["Question Generation"])
-
-    def test_fawaterak_error_status_alerts_and_keeps_raising_its_own_error(self):
-        from internest_startups import fawaterak
-
-        order = mock.Mock(customer_name="Nour Ali", final_price=800, currency="EGP", customer_email="n@x.com", customer_phone="010", pk=5)
-        resp = httpx.Response(401, text="Unauthorized", request=httpx.Request("POST", "https://fawaterak.test"))
-        with override_settings(FAWATERAK_BASE_URL="https://fawaterak.test", FAWATERAK_API_KEY="k"), \
-                mock.patch.object(fawaterak.httpx, "post", return_value=resp), self.assertRaises(fawaterak.FawaterakError):
-            fawaterak.create_invoice_link(order, "Pro", {"success": "/s", "fail": "/f", "pending": "/p"})
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("Fawaterak", mail.outbox[0].subject)
-        self.assertEqual(mail.outbox[0].to, [ADMIN])
 
     def test_voice_transcription_failure_alerts(self):
         from internest_students import cv_builder_service as svc

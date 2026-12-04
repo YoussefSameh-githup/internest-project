@@ -107,11 +107,6 @@
 .nw-pill { padding: 7px 14px; border-radius: 999px; background: #f1f5f9; color: #334155; font-weight: 700; font-size: .85rem; transition: background .15s ease, color .15s ease; }
 .nw-pill:hover { background: #e0e7ff; color: #3730a3; }
 .nw-pill.is-active { background: var(--brand-700); color: #fff; }
-.nw-widget--pro { background: linear-gradient(160deg, var(--accent-50) 0%, #fff 55%); border-color: #fdba74; position: relative; overflow: hidden; }
-.nw-widget--pro::after { content: ""; position: absolute; inset-inline-end: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 138, 31, .25), transparent 70%); }
-.nw-widget__crest { font-size: 1.8rem; line-height: 1; margin-bottom: var(--space-2); }
-.nw-perks { list-style: none; padding: 0; margin: 0 0 var(--space-4); display: grid; gap: 8px; font-size: .9rem; color: #334155; }
-.nw-perks i { color: var(--accent-600); margin-inline-end: 6px; }
 
 /* Compose modal */
 .compose-dialog { width: min(600px, calc(100vw - 32px)); }

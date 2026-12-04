@@ -3,12 +3,12 @@
 Each notice is a key here plus a template `components/notices/<key>.html`. Pending keys are stored on
 `StudentProfile.pending_notices`, which every student page already loads, so showing them costs no query.
 
-    notices.add(StudentProfile.objects.filter(...), notices.TALENT_POOL_SUMMARY)   # e.g. from a data migration
+    notices.add(StudentProfile.objects.filter(...), notices.SOME_KEY)              # e.g. from a data migration
     notices.dismiss(profile, key)                                                    # the student acted on it
 """
-TALENT_POOL_SUMMARY = "talent_pool_summary"  # 2026-11-18: verified free companies see an anonymous summary
-
-KNOWN = {TALENT_POOL_SUMMARY}
+# Retired: "talent_pool_summary" (2026-11-18, anonymous summaries for unpaid companies) ended with company payments.
+# Rows that still carry the key are simply ignored by `pending`.
+KNOWN: set[str] = set()
 
 
 def pending(profile):

@@ -1,5 +1,5 @@
 {% extends 'internship/base.html' %}
-{% load static i18n skills_tags lounge_tags startup_tags asset_tags %}
+{% load static i18n skills_tags lounge_tags asset_tags %}
 {% block extra_head %}<link rel="stylesheet" href="{% asset 'startups/startups.css' %}">{% endblock %}
 
 {% block title %}{% trans "Partner dashboard" %} — {{ partner.company_name }}{% endblock %}
@@ -12,7 +12,7 @@
             <div>
                 <span class="eyebrow"><i class="bi bi-grid-1x2"></i> {% trans "Partner dashboard" %}</span>
                 <h1 class="mt-3 mb-2">
-                    {{ partner.company_name }} {% pro_badge partner %}
+                    {{ partner.company_name }}
                     {% if partner.is_fully_verified %}
                         <i class="bi bi-patch-check-fill" style="color: var(--brand-500); font-size: 0.75em;" title="{% trans 'Verified account' %}"></i>
                     {% endif %}
@@ -76,15 +76,15 @@
         {% is_lounge_member user as show_lounge %}
         <nav class="dash-grid mb-6" aria-label="{% trans 'Dashboard actions' %}">
             <a href="{% url 'partner_submit_choose' %}" class="dash-card dash-card--primary {% if posting_block %}is-locked{% endif %}"
-               {% if posting_block %}title="{{ posting_block }}"{% elif quota_reached %}data-upsell{% endif %}>
+               {% if posting_block %}title="{{ posting_block }}"{% endif %}>
                 <span class="dash-card__icon dash-card__icon--white"><i class="bi {% if posting_block %}bi-lock-fill{% else %}bi-plus-lg{% endif %}"></i></span>
                 <span class="dash-card__text">
                     <span class="dash-card__title">{% trans "Post Opportunity" %}</span>
                     <span class="dash-card__sub">
                         {% if posting_block %}{% trans "Locked until verified and 100% complete" %}
-                        {% elif legacy_pro %}{% trans "Unlimited with Pro" %}
                         {% elif partner.is_academic %}{% blocktrans with n=active_opportunities %}Active opportunities: {{ n }}{% endblocktrans %}
-                        {% else %}{% blocktrans with used=posts_this_month limit=free_posts_limit %}{{ used }}/{{ limit }} used this month{% endblocktrans %}{% endif %}
+                        {% elif quota_reached %}{% blocktrans with date=next_post_date|date:"Y/m/d" %}Next post opens on {{ date }}{% endblocktrans %}
+                        {% else %}{% blocktrans with used=posts_this_month limit=posts_limit %}{{ used }}/{{ limit }} used this month{% endblocktrans %}{% endif %}
                     </span>
                 </span>
                 <i class="bi bi-chevron-left dash-card__go" aria-hidden="true"></i>
@@ -131,12 +131,12 @@
             {% endif %}
 
             {% if not partner.is_academic %}
-                {% if is_pro %}
+                {% if hiring_access %}
                     <a href="{% url 'talent_pool' %}" class="dash-card">
                         <span class="dash-card__icon dash-card__icon--blue"><i class="bi bi-search"></i></span>
                         <span class="dash-card__text">
                             <span class="dash-card__title">{% trans "Talent Pool" %}</span>
-                            <span class="dash-card__sub">{% if current_pass %}{% blocktrans with date=current_pass.expires_at|date:"Y/m/d" %}Hiring Pass active until {{ date }}{% endblocktrans %}{% else %}{% trans "Search verified students and invite them to apply" %}{% endif %}</span>
+                            <span class="dash-card__sub">{% trans "Search verified students and invite them to apply" %}</span>
                         </span>
                         <i class="bi bi-chevron-left dash-card__go" aria-hidden="true"></i>
                     </a>
@@ -145,15 +145,7 @@
                         <span class="dash-card__icon dash-card__icon--blue"><i class="bi bi-people"></i></span>
                         <span class="dash-card__text">
                             <span class="dash-card__title">{% trans "Talent Pool preview" %}</span>
-                            <span class="dash-card__sub">{% trans "Real verified counts and anonymous candidates, free" %}</span>
-                        </span>
-                        <i class="bi bi-chevron-left dash-card__go" aria-hidden="true"></i>
-                    </a>
-                    <a href="{% url 'startup_upgrade' %}" class="dash-card dash-card--gold" data-upsell>
-                        <span class="dash-card__icon dash-card__icon--gold"><i class="bi bi-gem"></i></span>
-                        <span class="dash-card__text">
-                            <span class="dash-card__title">{% trans "Start your hiring process" %}</span>
-                            <span class="dash-card__sub">{% trans "Hiring Pass · one opportunity · 30 days · no renewal" %}</span>
+                            <span class="dash-card__sub">{% trans "Live verified counts. Full search opens once we verify your company." %}</span>
                         </span>
                         <i class="bi bi-chevron-left dash-card__go" aria-hidden="true"></i>
                     </a>
@@ -327,5 +319,4 @@
     </div>
 </section>
 
-{% if not partner.is_academic and not legacy_pro %}{% include "startups/_upsell_modal.html" %}{% endif %}
 {% endblock %}

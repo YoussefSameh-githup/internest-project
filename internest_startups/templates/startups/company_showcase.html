@@ -1,5 +1,5 @@
 {% extends 'internship/base.html' %}
-{% load i18n startup_tags asset_tags %}
+{% load i18n asset_tags %}
 
 {% block title %}{{ partner.company_name }} — Internest{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% asset 'startups/startups.css' %}">{% endblock %}
@@ -30,7 +30,6 @@
                 <div class="co-hero__identity">
                     <h1 class="co-hero__name">{{ partner.company_name }}</h1>
                     <div class="co-hero__badges">
-                        {% pro_badge partner %}
                         {% if partner.is_fully_verified %}
                             <span class="co-chip co-chip--green"><i class="bi bi-patch-check-fill"></i> {% trans "Verified startup" %}</span>
                         {% else %}

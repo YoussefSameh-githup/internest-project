@@ -10,6 +10,7 @@
 .social-btn--primary { padding-block: 14px; border-color: #94a3b8; box-shadow: 0 6px 16px rgba(15, 23, 42, .08); }
 .social-btn--linkedin svg, .social-btn--github svg { fill: currentColor; }
 .social-btn--linkedin svg { color: #0a66c2; }
+.social-auth__legal { margin: 2px 0 0; font-size: var(--text-xs); line-height: 1.6; color: var(--slate-500); text-align: center; }
 </style>
 <div class="divider">{% trans "or" %}</div>
 <div class="social-auth" data-social-role="{{ role }}">
@@ -30,5 +31,7 @@
         </button>
         </form>
     {% endfor %}
+    {% url 'terms' as terms_url %}{% url 'privacy' as privacy_url %}
+    <p class="social-auth__legal">{% if role == "student" %}{% blocktrans trimmed %}By continuing, you agree to the <a href="{{ terms_url }}" target="_blank" rel="noopener">Terms</a> and the <a href="{{ privacy_url }}" target="_blank" rel="noopener">Privacy Policy</a> and confirm you are 18 or older or have your parent's or guardian's consent.{% endblocktrans %}{% else %}{% blocktrans trimmed %}By continuing, you agree to the <a href="{{ terms_url }}" target="_blank" rel="noopener">Terms</a> and the <a href="{{ privacy_url }}" target="_blank" rel="noopener">Privacy Policy</a>.{% endblocktrans %}{% endif %}</p>
 </div>
 {% endif %}

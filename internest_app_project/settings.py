@@ -111,6 +111,7 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.locale.LocaleMiddleware",
+    "internest_core.seo.EnglishPathMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # Internest: renew the 30-day session at most once a day (instead of saving it on every request).
@@ -533,28 +534,17 @@ WHISPER_MODEL = os.getenv("WHISPER_MODEL", "whisper-large-v3")
 # "Verified skill" badge. True = skills are verified as soon as the AI reads the gig (easy to game with fake text).
 FREELANCE_AUTO_VERIFY = env.bool("FREELANCE_AUTO_VERIFY", default=False)
 
-# --- Regional Pro pricing (internest_startups.pricing) ---
-DEFAULT_PRICING_COUNTRY = env("DEFAULT_PRICING_COUNTRY", default="EG")
-# Optional MaxMind GeoLite2 folder (needs the geoip2 package). Without it: Cloudflare header, then the default.
-GEOIP_PATH = env("GEOIP_PATH", default="") or None
-PAYMENT_GATEWAYS = {"EGP": env("PAYMENT_GATEWAY_EGP", default="fawaterak"), "default": env("PAYMENT_GATEWAY_INTL", default="stripe")}
-# Fawaterak (EGP checkout). Without an API key, checkout falls back to "our team contacts you to pay".
-FAWATERAK_API_KEY = os.getenv("FAWATERAK_API_KEY", "")  # secret: set in .env, never commit
-FAWATERAK_BASE_URL = os.getenv("FAWATERAK_BASE_URL", "https://app.fawaterk.com")  # staging: https://staging.fawaterk.com
-
-# --- Public contact details (footer, policies, checkout) ---
-# Manual Pro payments (checked by our team from the uploaded receipt). Public payee handles only — no phone numbers.
-INSTAPAY_LINK = env("INSTAPAY_LINK", default="https://ipn.eg/S/you_zersif7/instapay/5UiNUX")
-INSTAPAY_IPA = env("INSTAPAY_IPA", default="you_zersif7@instapay")
-REDOTPAY_ID = env("REDOTPAY_ID", default="1588800300")
-SALES_EMAIL = env("SALES_EMAIL", default="sales@internest.app")
+# --- Public contact details (footer, policies) ---
+# Company payments were removed: there are no payment gateways, payee details or pricing settings any more.
 # Canonical public origin for canonical/og URLs, robots.txt and the sitemap (production: https://internest.app).
 # Empty = build from the request (local development).
 SITE_URL = env("SITE_URL", default="")
 # IndexNow (Bing, Yandex...): the key file https://<SITE_URL host>/<key>.txt must serve this exact value. Empty = off.
 INDEXNOW_API_KEY = env("INDEXNOW_API_KEY", default="")
 # Founder Control Center (/founder/). n8n is optional: empty URL or a secret shorter than 32 chars = events stay local.
-N8N_WEBHOOK_URL = env("N8N_WEBHOOK_URL", default="")          # https only
+# https only. Tests never deliver for real: a developer machine running n8n itself exports N8N_WEBHOOK_URL (n8n's own
+# variable of the same name), which must not turn every test event into an outbound webhook.
+N8N_WEBHOOK_URL = "" if TESTING else env("N8N_WEBHOOK_URL", default="")
 N8N_WEBHOOK_SECRET = env("N8N_WEBHOOK_SECRET", default="")    # HMAC-SHA256 key, >= 32 random characters
 FOUNDER_RUM_SAMPLE_RATE = env.float("FOUNDER_RUM_SAMPLE_RATE", default=0.1)  # share of anonymous public visits; 0 = off
 SUPPORT_PHONE = env("SUPPORT_PHONE", default="01113999387")
@@ -632,10 +622,7 @@ UNFOLD = {
                 _nav(_("Applications"), "inbox", "internest_core_application"),
                 _nav(_("Talent Pool invitations"), "mail", "internest_startups_talentinvitation"),
                 _nav(_("Course submissions"), "menu_book", "internest_core_partnercoursesubmission"),
-                _nav(_("Pro payments"), "payments", "internest_startups_proupgraderequest", badge="pending_payments_badge"),
-                _nav(_("Receipts to verify"), "receipt_long", "internest_startups_proupgraderequest", "?status__exact=verifying", badge="receipts_to_verify_badge"),
-                _nav(_("Subscriptions"), "card_membership", "internest_skills_employersubscription"),
-                _nav(_("Promo codes"), "sell", "internest_startups_promocode"),
+                _nav(_("Retired payment records"), "history", "internest_startups_proupgraderequest"),
                 _nav(_("Founders Network posts"), "forum", "internest_lounge_loungepost"),
             ]},
             {"title": _("💼 Freelance import"), "collapsible": True, "items": [

@@ -68,3 +68,18 @@ def account_delete(request):
         messages.success(request, _("Your account and its data were deleted."))
         return redirect("landing")
     return render(request, "registration/delete_account.html", {"form": form, "uses_password": user.has_usable_password()})
+
+
+@login_required
+def email_unsubscribe(request):
+    """The "Stop these emails" link in every new-opportunity email. Those emails go out in BCC batches (notifications.py),
+    so the link is the same for everyone: sign in, then one button turns the emails off. Nothing changes on GET."""
+    from .identity import student_profile
+
+    profile = student_profile(request.user)
+    if request.method == "POST" and profile is not None and profile.email_new_opportunities:
+        type(profile).objects.filter(pk=profile.pk).update(email_new_opportunities=False)
+        profile.email_new_opportunities = False
+        messages.success(request, _("Done. You won't get new-opportunity emails any more."))
+        return redirect("email_unsubscribe")
+    return render(request, "registration/email_unsubscribe.html", {"profile": profile})

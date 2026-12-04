@@ -1,0 +1,26 @@
+{% extends 'internship/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Email preferences" %} — Internest{% endblock %}
+
+{% block content %}
+{% include "registration/_pw_shell.html" %}
+<section class="pw">
+    <div class="pw-card">
+        <div class="pw-icon" aria-hidden="true"><i class="bi bi-envelope-slash-fill"></i></div>
+        <h1>{% trans "Email preferences" %}</h1>
+        {% if profile is None %}
+            <p class="pw-lead">{% trans "This account doesn't receive new-opportunity emails." %}</p>
+        {% elif profile.email_new_opportunities %}
+            <p class="pw-lead">{% trans "Stop the emails we send when a new opportunity is posted? You'll still get account emails such as verification codes and password resets." %}</p>
+            <form method="post" data-unsubscribe>
+                {% csrf_token %}
+                <button type="submit" class="pw-primary"><i class="bi bi-envelope-slash"></i> {% trans "Stop new-opportunity emails" %}</button>
+            </form>
+        {% else %}
+            <p class="pw-lead">{% trans "New-opportunity emails are off. You can turn them back on any time in your profile settings." %}</p>
+        {% endif %}
+        {% include "registration/_pw_back.html" with cls="pw-back" %}
+    </div>
+</section>
+{% endblock %}

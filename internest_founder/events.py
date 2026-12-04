@@ -6,7 +6,7 @@
     notify(severity, category, title, *, body="", link="", dedupe_key)
         inbox only. Critical alerts are also emailed (once per 30 min per alert) when enabled.
 
-Never raises into the caller: registration, applications and payments must not fail because of this module.
+Never raises into the caller: registration and applications must not fail because of this module.
 Payloads carry ids, counts and statuses only (no emails, names, phone numbers or secrets).
 
 Webhook format (n8n "Webhook" node, POST, raw body):
@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 # Inbox titles are stored in English (data stays language-neutral) and translated when shown ({% trans n.title %}).
 # This list only registers them in the translation catalog; it is never evaluated.
 _TITLES = [_("Staff or superuser access granted"), _("New student registrations today"), _("New company awaiting verification"),
-           _("Opportunities published today"), _("Payment receipt to verify"), _("Payment confirmed"), _("Payment order cancelled"),
+           _("Opportunities published today"),
            _("Milestone reached: users"), _("Milestone reached: applications"), _("n8n webhook delivery failed"),
            _("Website is not answering (2 probes failed)"), _("Background worker is not running"), _("Background queue backlog"),
            _("Repeated background job failures"), _("Disk space is running low"), _("No recent database backup"),

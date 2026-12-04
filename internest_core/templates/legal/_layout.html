@@ -27,6 +27,7 @@
 <section class="lg">
     <div class="container lg-wrap">
         <nav class="lg-nav" aria-label="{% trans 'Policies' %}">
+            <a href="{% url 'faq' %}" {% if page == 'faq' %}aria-current="page"{% endif %}><i class="bi bi-question-circle"></i> {% trans "Questions about Internest" %}</a>
             <a href="{% url 'privacy' %}" {% if page == 'privacy' %}aria-current="page"{% endif %}><i class="bi bi-shield-lock"></i> {% trans "Privacy policy" %}</a>
             <a href="{% url 'terms' %}" {% if page == 'terms' %}aria-current="page"{% endif %}><i class="bi bi-file-text"></i> {% trans "Terms & conditions" %}</a>
             <a href="{% url 'refund_policy' %}" {% if page == 'refund' %}aria-current="page"{% endif %}><i class="bi bi-arrow-counterclockwise"></i> {% trans "Refund & cancellation policy" %}</a>

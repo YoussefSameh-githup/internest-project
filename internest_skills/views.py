@@ -505,7 +505,7 @@ def student_skill_report(request, student_id):
         if partner is not None and not partner.is_academic:
             context = get_user_context(request)
             context["student"] = student
-            return render(request, "skills/pro_required.html", context, status=403)
+            return render(request, "skills/report_locked.html", context, status=403)
         return HttpResponseForbidden(_("You are not authorized to view this student's skill data."))
     context = get_user_context(request)
     from .evidence import evidence_rows

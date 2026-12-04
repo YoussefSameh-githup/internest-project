@@ -1,20 +1,15 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from datetime import timedelta
-
-from django.db.models import Case, Count, IntegerField, Prefetch, Q, Value, When
+from django.db.models import Count, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from internest_core.views import get_user_context
-from internest_startups.entitlements import is_legacy_pro
-from internest_startups.tiers import is_pro
 
 from . import moderation
 from .forms import CommentForm, PostForm
@@ -23,7 +18,6 @@ from .permissions import founders_only
 
 MAX_DEPTH = 4
 FEED_COMMENTS_PER_POST = 20  # the feed shows the first comments of each post; the post page shows them all
-PRO_PRIORITY_WINDOW = timedelta(hours=72)
 
 
 def _visible_to(founder):
@@ -33,14 +27,12 @@ def _visible_to(founder):
 @founders_only
 def lounge_feed(request):
     founder = request.founder
-    viewer_is_pro = is_pro(founder)
     form = PostForm(request.POST or None)
-    hourly_limit_hit = False
     if request.method == "POST" and form.is_valid():
         title, body = "", form.cleaned_data["body"]
-        if not viewer_is_pro and moderation.post_rate_exceeded(founder):
-            # Free tier: 3 posts/hour. Pro is unlimited → show the upgrade modal instead of a bare error.
-            hourly_limit_hit = True
+        if moderation.post_rate_exceeded(founder):  # anti-spam limit, the same for every company
+            form.add_error(None, _("You can publish up to %(n)s posts per hour. Please try again later.")
+                           % {"n": moderation.POSTS_PER_HOUR})
         else:
             try:
                 moderation.check_keywords(body)  # spam + language filters apply to every tier
@@ -62,23 +54,14 @@ def lounge_feed(request):
                 return redirect("lounge_feed")
 
     tag = request.GET.get("tag", "")
-    today = timezone.now().date()
-    is_pro_author = Q(author__subscription__plan="pro") & (
-        Q(author__subscription__valid_until__isnull=True) | Q(author__subscription__valid_until__gte=today)
-    )
     posts = (
         LoungePost.objects.filter(_visible_to(founder))
-        .select_related("author", "author__user", "author__subscription")
+        .select_related("author", "author__user")
         .annotate(
             upvote_count=Count("upvoters", distinct=True),
             comment_count=Count("comments", filter=Q(comments__visibility=Visibility.VISIBLE), distinct=True),
-            # Pro perk: fresh posts from Pro startups are pinned to the top of the feed.
-            pro_priority=Case(
-                When(is_pro_author & Q(created_at__gte=timezone.now() - PRO_PRIORITY_WINDOW), then=Value(1)),
-                default=Value(0), output_field=IntegerField(),
-            ),
         )
-        .order_by("-pro_priority", "-created_at", "-pk")
+        .order_by("-created_at", "-pk")
     )
     if tag in dict(LoungePost.CATEGORY_CHOICES):
         posts = posts.filter(category=tag)
@@ -96,10 +79,8 @@ def lounge_feed(request):
     context.update({
         "form": form, "page": page, "upvoted": upvoted, "founder": founder,
         "tags": LoungePost.CATEGORY_CHOICES, "active_tag": tag,
-        "compose_open": request.method == "POST" and not hourly_limit_hit,  # reopen the modal on form errors
-        "viewer_is_pro": viewer_is_pro, "max_depth": MAX_DEPTH,
-        "viewer_legacy_pro": is_legacy_pro(founder),  # pinned posts and the gold badge belong to legacy Pro only
-        "upsell_open": hourly_limit_hit, "upsell_reason": "hourly" if hourly_limit_hit else "",
+        "compose_open": request.method == "POST",  # reopen the modal on form errors
+        "max_depth": MAX_DEPTH,
         "hourly_limit": moderation.POSTS_PER_HOUR,
     })
     return render(request, "lounge/feed.html", context)

@@ -7,7 +7,6 @@ from django.utils import timezone
 
 from internest_core.models import Application, Internship, PartnerProfile, StudentProfile
 from internest_core.signals import internships_bulk_changed
-from internest_startups.models import ProUpgradeRequest
 
 from . import events
 
@@ -103,30 +102,3 @@ def _application_saved(sender, instance, created, raw=False, **kwargs):
 
         events.milestone("applications", Application.objects.count(), FounderSettings.load().applications_milestone_step,
                          "/founder/applications/")
-
-
-# ---------------------------------------------------------------- payments
-@receiver(pre_save, sender=ProUpgradeRequest)
-def _remember_payment_status(sender, instance, raw=False, **kwargs):
-    if not raw and instance.pk:
-        instance._founder_was_status = ProUpgradeRequest.objects.filter(pk=instance.pk).values_list("status", flat=True).first()
-
-
-@receiver(post_save, sender=ProUpgradeRequest)
-def _payment_saved(sender, instance, created, raw=False, **kwargs):
-    if raw:
-        return
-    before = None if created else getattr(instance, "_founder_was_status", None)
-    if before == instance.status:
-        return
-    data = {"order_id": instance.pk, "product": instance.product, "amount": str(instance.final_price),
-            "currency": instance.currency, "gateway": instance.gateway, "status": instance.status}
-    if instance.status == ProUpgradeRequest.STATUS_VERIFYING:
-        events.emit("payment.receipt_uploaded", data, dedupe_key=f"payment:{instance.pk}:verifying",
-                    notify_as=("warning", "business", "Payment receipt to verify", "/founder/finance/?status=verifying"))
-    elif instance.status == ProUpgradeRequest.STATUS_ACTIVE:
-        events.emit("payment.succeeded", data, dedupe_key=f"payment:{instance.pk}:activated",
-                    notify_as=("milestone", "business", "Payment confirmed", "/founder/finance/"))
-    elif instance.status == ProUpgradeRequest.STATUS_CANCELLED and before is not None:
-        events.emit("payment.cancelled", data, dedupe_key=f"payment:{instance.pk}:cancelled",
-                    notify_as=("warning", "business", "Payment order cancelled", "/founder/finance/?status=cancelled"))
