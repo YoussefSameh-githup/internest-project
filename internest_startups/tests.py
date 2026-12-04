@@ -28,7 +28,8 @@ def make_company(name, verified=True):
     partner.refresh_from_db()
     return user, partner
 
-SIGNUP = {"full_name": "Mona Adel", "email": "Mona@StartupX.io", "password1": "Str0ng-pass-2026!", "password2": "Str0ng-pass-2026!"}
+SIGNUP = {"full_name": "Mona Adel", "email": "Mona@StartupX.io", "password1": "Str0ng-pass-2026!", "password2": "Str0ng-pass-2026!",
+          "accept_terms": "on"}
 PROFILE = {
     "company_name": "StartupX", "official_email": "contact@startupx.io", "founder_email": "mona@startupx.io",
     "official_website": "https://startupx.io", "linkedin_url": "https://linkedin.com/company/startupx",

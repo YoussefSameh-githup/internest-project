@@ -81,6 +81,8 @@ class StudentProfile(models.Model):
     talent_pool_visible = models.BooleanField(default=False, db_index=True, verbose_name=_("Show me in the Talent Pool"))
     # Bulk "new opportunity" emails only; account emails (verification, shortlist, invitations) are always sent.
     email_new_opportunities = models.BooleanField(default=True, verbose_name=_("Email me about new opportunities"))
+    # When the student ticked "I agree to the Terms and Privacy Policy" at sign-up (null: social sign-up or older account).
+    terms_accepted_at = models.DateTimeField(null=True, blank=True, editable=False)
     # In-app notices still to show (keys from internest_core/notices.py). Lives on the profile every student page already
     # loads, so showing a notice costs no query.
     pending_notices = models.JSONField(default=list, blank=True, editable=False)
@@ -157,6 +159,8 @@ class PartnerProfile(models.Model):
     
     is_academic = models.BooleanField(default=False, verbose_name="هل هي جهة أكاديمية؟")
     official_website = models.URLField(max_length=200, blank=True, null=True, verbose_name="الموقع الرسمي")
+    # When the company account holder ticked "I agree to the Terms and Privacy Policy" at sign-up.
+    terms_accepted_at = models.DateTimeField(null=True, blank=True, editable=False)
     official_email = models.EmailField(blank=True, null=True, verbose_name="البريد الإلكتروني الرسمي")
     official_phone = models.CharField(max_length=20, blank=True, null=True, verbose_name="رقم التواصل الرسمي")
     linkedin_url = models.URLField(max_length=200, blank=True, null=True)

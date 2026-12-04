@@ -41,7 +41,8 @@ MEDIA = tempfile.mkdtemp()
 PDF = b"%PDF-1.4\n% e2e\n"
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 PASSWORD = "Str0ng-pass-2026!"
-STARTUP_SIGNUP = {"full_name": "Mona Adel", "email": "mona@startupx.io", "password1": PASSWORD, "password2": PASSWORD}
+STARTUP_SIGNUP = {"full_name": "Mona Adel", "email": "mona@startupx.io", "password1": PASSWORD, "password2": PASSWORD,
+                  "accept_terms": "on"}
 COMPANY_PROFILE = {
     "company_name": "StartupX", "official_email": "contact@startupx.io", "founder_email": "mona@startupx.io",
     "official_website": "https://startupx.io", "linkedin_url": "https://linkedin.com/company/startupx",
@@ -130,7 +131,7 @@ class StudentJourney(E2EBase):
         c = self.client
         self.assertEqual(c.get(reverse("landing")).status_code, 200)
         r = c.post(reverse("signup"), {"username": "nour", "personal_email": "nour@uni.edu",
-                                       "password1": PASSWORD, "password2": PASSWORD})
+                                       "password1": PASSWORD, "password2": PASSWORD, "accept_terms": "on"})
         self.assertRedirects(r, reverse("verify_email"), fetch_redirect_response=False)
         code = EmailVerification.objects.get(user__username="nour").code
         self.assertTrue(any(code in m.body for m in mail.outbox))

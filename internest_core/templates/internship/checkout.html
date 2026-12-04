@@ -106,6 +106,10 @@
                             <i class="bi bi-lock-fill"></i> {% trans "Confirm purchase" %}
                         </button>
                     </form>
+                    {% url 'terms' as terms_url %}{% url 'refund_policy' as refund_url %}
+                    <p class="text-muted mt-3 mb-0 text-center" style="font-size: var(--text-xs);">
+                        {% blocktrans trimmed %}The total above is the full amount Internest charges; we add no other fees. By confirming, you agree to the <a href="{{ terms_url }}" target="_blank" rel="noopener">Terms</a> and the <a href="{{ refund_url }}" target="_blank" rel="noopener">Refund policy</a>.{% endblocktrans %}
+                    </p>
 
                     <p class="text-muted mt-4 mb-0 text-center" style="font-size: var(--text-xs);">
                         <i class="bi bi-shield-check"></i> {% trans "Secure and fully protected payment" %}

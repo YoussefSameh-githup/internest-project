@@ -29,18 +29,22 @@
     <div class="auth-shell__form">
         <div class="auth-shell__inner">
             <h2>{% trans "Create a new account 🚀" %}</h2>
-            <p class="text-muted mb-6">{% trans "Join the largest student professional community in the region." %}</p>
+            <p class="text-muted mb-6">{% trans "Turn what you can do into proof employers trust" %}</p>
 
             <form method="post" class="form">
                 {% csrf_token %}
 
                 {% for field in form %}
+                    {% if field.name == "accept_terms" %}
+                        {% include "components/terms_consent.html" with who="student" %}
+                    {% else %}
                     <div class="form-group">
                         <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
                         {{ field }}
                         {% if field.help_text %}<small class="form-help">{{ field.help_text|safe }}</small>{% endif %}
                         {% if field.errors %}<div class="form-error">{{ field.errors|striptags }}</div>{% endif %}
                     </div>
+                    {% endif %}
                 {% endfor %}
 
                 <button type="submit" class="btn btn--primary btn--lg btn--block">

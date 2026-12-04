@@ -58,18 +58,22 @@ def send_new_internship_emails(internship_id) -> dict:
         return {"recipients": 0, "batches": 0}
     partner_name = internship.partner.company_name
     subject = f"فرصة تدريب جديدة متاحة: {internship.title} من {partner_name}"
+    unsubscribe_url = _absolute_url(reverse("email_unsubscribe"))
     html_content = render_to_string("emails/new_internship_notification.html", {
         "internship_title": internship.title,
         "partner_name": partner_name,
         "internship_url": _absolute_url(reverse("internship_detail", args=[internship.pk])),
+        "unsubscribe_url": unsubscribe_url,
     })
+    # Same link for every recipient (BCC batches), plus a mailto fallback that mail apps show as "Unsubscribe".
+    headers = {"List-Unsubscribe": f"<{unsubscribe_url}>, <mailto:{settings.SUPPORT_EMAIL}?subject=unsubscribe>"}
     recipients = batches = 0
     connection = get_connection()
     try:
         connection.open()
         for batch in _batches(opted_in_recipients(), batch_size()):
             msg = EmailMultiAlternatives(subject=subject, body=html_content, from_email=settings.DEFAULT_FROM_EMAIL,
-                                         bcc=batch, connection=connection)
+                                         bcc=batch, connection=connection, headers=headers)
             msg.attach_alternative(html_content, "text/html")
             try:
                 msg.send(fail_silently=False)

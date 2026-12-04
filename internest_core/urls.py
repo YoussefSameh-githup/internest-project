@@ -8,6 +8,8 @@ urlpatterns = [
     path('universities/inquiry/', university_views.university_inquiry, name='university_inquiry'),
     path('robots.txt', site_views.robots_txt, name='robots'),
     path('sitemap.xml', site_views.sitemap_xml, name='sitemap'),
+    path('llms.txt', site_views.llms_txt, name='llms_txt'),
+    path('faq/', legal_views.faq_page, name='faq'),
     path('healthz/', site_views.healthz, name='healthz'),
     path('ops/sentry-check/', site_views.sentry_check, name='sentry_check'),
     path('contact/', legal_views.contact, name='contact'),
@@ -19,6 +21,15 @@ urlpatterns = [
     # 1. Landing & smart redirect
     path('home/', views.home_redirect_view, name='home_redirect'),
     path('', views.landing_view, name='landing'),
+    # English twins of the public pages (seo.PUBLIC_PAGES): same views, forced to English by seo.EnglishPathMiddleware.
+    path('en/', views.landing_view, name='landing_en'),
+    path('en/universities/', university_views.university_landing, name='university_landing_en'),
+    path('en/faq/', legal_views.faq_page, name='faq_en'),
+    path('en/trust/', legal_views.trust_page, name='trust_en'),
+    path('en/contact/', legal_views.contact, name='contact_en'),
+    path('en/privacy/', legal_views.privacy, name='privacy_en'),
+    path('en/terms/', legal_views.terms, name='terms_en'),
+    path('en/refund-policy/', legal_views.refund_policy, name='refund_policy_en'),
 
     # 2. Student auth (signup is mounted at the project level)
     path('accounts/login-or-signup/', views.login_or_signup_view, name='login_or_signup'),
@@ -29,6 +40,7 @@ urlpatterns = [
     # Privacy self-service (students): a copy of my data, delete my account
     path('accounts/my-data/', views_privacy.account_export, name='account_export'),
     path('accounts/delete/', views_privacy.account_delete, name='account_delete'),
+    path('accounts/email/unsubscribe/', views_privacy.email_unsubscribe, name='email_unsubscribe'),
     path('accounts/verify-email/resend/<str:email_type>/', views.resend_verification_view, name='resend_verification'),
 
     # 3. صفحات الطلاب

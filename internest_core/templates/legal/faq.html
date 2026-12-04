@@ -1,0 +1,8 @@
+{% extends 'legal/_layout.html' %}
+{% load i18n %}
+{# Questions and answers come from internest_core/faq.py; the FAQPage JSON-LD is built from the same list. #}
+
+{% block title %}{% trans "Questions about Internest" %} — Internest{% endblock %}
+
+{% block ar %}{% include "legal/_faq_body.html" %}{% endblock %}
+{% block en %}{% include "legal/_faq_body.html" %}{% endblock %}

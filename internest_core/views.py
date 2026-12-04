@@ -227,7 +227,7 @@ def signup(request):
         if form.is_valid():
             user = form.save()
             personal_email = form.cleaned_data["personal_email"]
-            StudentProfile.objects.create(user=user, personal_email=personal_email)
+            StudentProfile.objects.create(user=user, personal_email=personal_email, terms_accepted_at=timezone.now())
 
             # Persistent session for the new user.
             login(request, user)

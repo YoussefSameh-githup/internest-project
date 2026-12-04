@@ -37,6 +37,7 @@ def startup_register(request):
                 user=user,
                 company_name=f"{PLACEHOLDER_PREFIX}{secrets.token_hex(6)}",
                 partner_code=secrets.token_urlsafe(9),
+                terms_accepted_at=timezone.now(),
             )
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         messages.success(request, _("Account created! Tell us about your company to continue."))

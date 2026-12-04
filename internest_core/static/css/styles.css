@@ -1651,6 +1651,12 @@ html[dir="ltr"] {
 /* Opportunity cards: 2-line description preview (full text on the details page) */
 .listing-card__desc--clamp { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .map-preview { width: 100%; height: 220px; border: 0; border-radius: 12px; background: #e2e8f0; }
+/* Click-to-load map: nothing is requested from Google until the visitor asks (privacy policy, "Cookies"). */
+.map-load { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 120px;
+  border: 1px dashed var(--slate-300); border-radius: 12px; background: var(--slate-50); color: var(--slate-700); font: inherit; font-weight: 700; cursor: pointer; }
+.map-load:hover { border-color: var(--brand-300); background: var(--brand-50); }
+.map-load:focus-visible { outline: 3px solid var(--brand-300); outline-offset: 2px; }
+.map-load small { font-weight: 400; color: var(--slate-500); }
 
 /* Application status pills (student + startup views) */
 .app-status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; white-space: nowrap; }

@@ -15,11 +15,15 @@
                 {% csrf_token %}
                 {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
                 {% for field in form %}
+                    {% if field.name == "accept_terms" %}
+                        {% include "components/terms_consent.html" with who="company" %}
+                    {% else %}
                     <div class="form-group">
                         <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
                         {{ field }}
                         {% if field.errors %}<div class="form-error">{{ field.errors|join:" " }}</div>{% endif %}
                     </div>
+                    {% endif %}
                 {% endfor %}
                 <button type="submit" class="btn btn--primary btn--lg btn--block"><i class="bi bi-person-plus"></i> {% trans "Create startup account" %}</button>
             </form>

@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from internest_core.forms import terms_consent_field
 from internest_core.models import PartnerProfile
 
 from .completion import PLACEHOLDER_PREFIX
@@ -21,6 +22,7 @@ class StartupSignupForm(forms.Form):
     email = forms.EmailField(label=_("Work email"), widget=forms.EmailInput(attrs={**_input, "autocomplete": "email"}))
     password1 = forms.CharField(label=_("Password"), widget=forms.PasswordInput(attrs={**_input, "autocomplete": "new-password"}))
     password2 = forms.CharField(label=_("Confirm password"), widget=forms.PasswordInput(attrs={**_input, "autocomplete": "new-password"}))
+    accept_terms = terms_consent_field()
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()

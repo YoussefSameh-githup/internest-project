@@ -23,15 +23,17 @@ PERSONAL_PREFIXES = ("/verify/", "/courses/certificate/", "/notices/")
 NOINDEX_PREFIXES = PRIVATE_PREFIXES + PERSONAL_PREFIXES
 
 # Indexable pages (URL names), in sitemap order. Open opportunities are added by the sitemap itself.
-PUBLIC_PAGES = ("landing", "university_landing", "trust", "contact", "privacy", "terms", "refund_policy")
+PUBLIC_PAGES = ("landing", "university_landing", "faq", "trust", "contact", "privacy", "terms", "refund_policy")
 
 DESCRIPTIONS = {
     "landing": _("Internest helps university students in Egypt find internships, gigs and part-time roles with startups, "
                  "prove their skills with short AI-powered tests and earn verified experience badges. Free for students."),
     "university_landing": _("Internest for universities: real internship opportunities with startups for your students, "
                             "a skills report per cohort and provable employability outcomes."),
-    "trust": _("Why you can trust Internest: how skills are verified, how student data is protected, how companies are "
-               "checked and how payments and refunds work."),
+    "faq": _("Questions about Internest answered: who it is for, what is free, how skills are verified, how companies "
+             "are checked and how student data is protected."),
+    "trust": _("Why you can trust Internest: how skills are verified, how cheating is prevented without spying, what "
+               "verification cannot promise and how student data is protected."),
     "contact": _("Contact Internest support for students, startups and universities: account help, payments, partnerships "
                  "and data requests."),
     "privacy": _("How Internest collects, uses and protects student and company data, how long it is kept and how to "
@@ -58,6 +60,52 @@ def absolute(request, path: str) -> str:
 
 def is_noindex_path(path: str) -> bool:
     return path.startswith(NOINDEX_PREFIXES)
+
+
+# Bilingual public pages: Arabic (the default language) keeps the original URL, English lives under /en/ with the
+# URL name "<name>_en" (internest_core/urls.py). Only PUBLIC_PAGES get an English twin; everything else keeps the
+# cookie/Accept-Language switching it always had.
+EN_PREFIX = "/en/"
+
+
+def page_base_name(request) -> str | None:
+    """The PUBLIC_PAGES name of this request ("faq" for both /faq/ and /en/faq/), else None."""
+    match = getattr(request, "resolver_match", None)
+    name = match.url_name if match else None
+    if not name:
+        return None
+    base = name[:-3] if name.endswith("_en") else name
+    return base if base in PUBLIC_PAGES else None
+
+
+def alternates(request) -> dict | None:
+    """{"ar": path, "en": path} for a bilingual public page, else None."""
+    base = page_base_name(request)
+    return {"ar": reverse(base), "en": reverse(f"{base}_en")} if base else None
+
+
+def canonical_path(request) -> str:
+    """The URL of the language actually served: /faq/ in Arabic, /en/faq/ in English (also when English was chosen by
+    cookie or Accept-Language on the Arabic URL), so the two languages never compete as duplicates."""
+    alts = alternates(request)
+    if not alts:
+        return request.path
+    return alts["en" if (get_language() or "ar").startswith("en") else "ar"]
+
+
+class EnglishPathMiddleware:
+    """/en/... public pages are always English, whatever the language cookie says. Runs after LocaleMiddleware."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path_info.startswith(EN_PREFIX):
+            from django.utils import translation
+
+            translation.activate("en")
+            request.LANGUAGE_CODE = "en"
+        return self.get_response(request)
 
 
 def ld_json(data) -> str:
@@ -113,15 +161,20 @@ def job_posting(request, internship) -> dict | None:
 
 def seo(request):
     """Context processor: canonical URL, description, robots and JSON-LD for internship/base.html."""
-    match = getattr(request, "resolver_match", None)
-    name = match.url_name if match else None
+    name = page_base_name(request)
     path = request.path
+    alts = alternates(request)
+    lang = "en" if (get_language() or "ar").startswith("en") else "ar"
     ctx = {
-        "canonical_url": absolute(request, path),
+        "canonical_url": absolute(request, canonical_path(request)),
         "site_origin": site_url() or request.build_absolute_uri("/").rstrip("/"),
-        "og_locale": OG_LOCALES.get((get_language() or "ar")[:2], "ar_EG"),
+        "og_locale": OG_LOCALES.get(lang, "ar_EG"),
         "robots_noindex": is_noindex_path(path) or request.user.is_authenticated,
         "structured_data": [ld_json(organization(request))] if name == "landing" else [],
+        # hreflang pairs (Arabic is x-default) and where the language switcher should land.
+        "hreflang_links": ([("ar", absolute(request, alts["ar"])), ("en", absolute(request, alts["en"])),
+                            ("x-default", absolute(request, alts["ar"]))] if alts else []),
+        "lang_switch_next": alts["ar" if lang == "en" else "en"] if alts else "",
     }
     if name in DESCRIPTIONS:
         ctx["seo_description"] = DESCRIPTIONS[name]
