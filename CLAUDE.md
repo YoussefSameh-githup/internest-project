@@ -1,6 +1,6 @@
 # Internest — permanent project rules
 
-Django 5.2 + SQLite app (AI skill verification + internship matching for Egyptian students). Deployed on PythonAnywhere (Python 3.12 since 2026-11-19).
+Django 5.2 + SQLite app (AI skill verification + internship matching for Egyptian students). Deployed on AWS EC2 (Ubuntu 24.04, Python 3.12, nginx + gunicorn + `internest-worker`, behind Cloudflare) at https://internest.app. The old PythonAnywhere site is retired: never deploy there.
 
 ## Skills (invoke automatically, no confirmation)
 On every coding, UI or marketing prompt, use the relevant skills in `.claude/skills/`:
@@ -28,7 +28,7 @@ On every coding, UI or marketing prompt, use the relevant skills in `.claude/ski
 ## External APIs
 Every external API call (AI, payments, email, any future paid or free API) MUST go through `internest_core/api_monitor.py` (`monitored_api_call`, `@monitored`, `api_feature`, `failover_scope`, `BaseMonitoredAPIClient`).
 Describe every API ONCE in `internest_core/api_registry.py` (`register(ProviderSpec(...))`: name, category, role, impact, `.env` key, code location, console/billing URL, optional balance tracking). That is all a new API needs for alert emails with full context, the incident log, the Django-admin budget row and `manage.py check_api_health`.
-Alerts go to `ADMIN_ALERT_EMAIL` only (30-min cooldown per provider and type). Verify with `python manage.py test_api_alert` and `python manage.py check_api_health` (schedule the latter daily on PythonAnywhere).
+Alerts go to `ADMIN_ALERT_EMAIL` only (30-min cooldown per provider and type). Verify with `python manage.py test_api_alert` and `python manage.py check_api_health` (schedule the latter daily in the EC2 crontab).
 
 ## Performance
 - AI calls go through `internest_ai.engine` (providers, router, breaker, quotas, PII redaction). **Never call a model inside `transaction.atomic()`**: call first, then save in a short transaction (`AICallsOutsideTransactionsTests`).
@@ -37,7 +37,7 @@ Alerts go to `ADMIN_ALERT_EMAIL` only (30-min cooldown per provider and type). V
 - `internest_core/tests_performance.py` holds query ceilings per page: a new query on those pages must be justified, not just the ceiling raised.
 
 ## Delivery workflow
-Implement → add tests → AR/EN i18n (`scripts/i18n_catalog.py apply|check|compile`) → run the full suite → commit → `git push origin main`. End replies with the PythonAnywhere steps (`git pull`, plus migrate / pip install / collectstatic / compilemessages when needed, then Reload).
+Implement → add tests → AR/EN i18n (`scripts/i18n_catalog.py apply|check|compile`) → run the full suite → commit → `git push origin main`. End replies with the EC2 deploy steps (on the server in `/home/ubuntu/internest`: `git pull --ff-only origin main`, plus `venv/bin/pip install -r requirements.txt` / `venv/bin/python manage.py migrate` / `collectstatic --noinput` / `compilemessages` when needed, then `sudo systemctl restart gunicorn internest-worker`).
 
 Full test command:
 `../venv-win/Scripts/python.exe manage.py test internest_core internest_skills internest_lounge internest_campus internest_startups internest_students internest_ai internest_careers internest_founder --parallel 1 --noinput`

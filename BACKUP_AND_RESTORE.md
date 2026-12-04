@@ -11,7 +11,7 @@ Bundles live in `BACKUP_DIR`. That's an absolute path from `.env`; the default i
 | `internest-db-<UTC time>.tar.gz` | database only (`--no-media`) |
 
 Each bundle holds:
-- `db.sqlite3`: a consistent copy taken with SQLite's online backup API, so the site can keep running. Its journal mode is reset to DELETE, which is safe on PythonAnywhere's disk.
+- `db.sqlite3`: a consistent copy taken with SQLite's online backup API, so the site can keep running. Its journal mode is reset to DELETE, which is safe on any disk.
 - `media/…`: the uploaded files.
 - `manifest.json`, written last: every file's SHA-256 and size, plus the applied migrations.
 
@@ -23,10 +23,16 @@ Full and database-only bundles are pruned separately. Each kind keeps its newest
 - `.gitignore` also covers `*.tar.gz`, `db.sqlite3.*` and `*.sqlite3-*`.
 - **Never upload a bundle to a public place or a shared drive.** Keep an off-site copy on an encrypted disk you control.
 
-## Daily backup (PythonAnywhere)
-Tasks tab → add a daily task (e.g. 02:00 UTC):
+## Daily backup (production: AWS EC2)
+Production runs `backup_data` from the `ubuntu` user's crontab every day at 02:30 (server time):
 ```bash
-VENV=/home/<user>/.virtualenvs/<venv-name> bash /home/<user>/internest-project/scripts/backup.sh
+30 2 * * * flock -n /home/ubuntu/logs/backup_data.lock sh -c "umask 077; cd /home/ubuntu/internest && venv/bin/python manage.py backup_data --keep 30" >> /home/ubuntu/logs/backup_data.log 2>&1
+```
+These bundles stay on the server's own disk. Copy them off the server (e.g. an encrypted S3 bucket or EBS snapshots), or losing the instance loses the backups too.
+
+`scripts/backup.sh` is the fuller wrapper (verify + prune + `db_health`). It runs on any Linux host:
+```bash
+VENV=/home/ubuntu/internest/venv bash /home/ubuntu/internest/scripts/backup.sh
 ```
 The script:
 - creates a full bundle and reads it back to verify it (checksums, archive contents, `integrity_check`);
@@ -98,6 +104,6 @@ rm -rf /tmp/drill.sqlite3* /tmp/drill_media /tmp/drill_safety
 
 ## Limits
 - SQLite only. If the site moves to PostgreSQL, use the provider's backups (`backup_data` refuses other databases).
-- Bundles are not encrypted. Their protection is file permissions on the PythonAnywhere account plus your own encrypted off-site storage.
+- Bundles are not encrypted. Their protection is file permissions on the server account plus your own encrypted off-site storage.
 - With daily backups, up to 24 h of data can be lost. Add a more frequent `BACKUP_MEDIA=0` task if that is too much.
 - Files deleted by users while a backup runs are skipped and listed in the manifest (`skipped`).

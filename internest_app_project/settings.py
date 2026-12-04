@@ -55,12 +55,12 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = env_list(
     "DJANGO_ALLOWED_HOSTS",
-    default=["youssefsameh.pythonanywhere.com", "127.0.0.1", "localhost"],
+    default=["internest.app", "www.internest.app", "127.0.0.1", "localhost"],
 )
 
 CSRF_TRUSTED_ORIGINS = env_list(
     "DJANGO_CSRF_TRUSTED_ORIGINS",
-    default=["https://youssefsameh.pythonanywhere.com"],
+    default=["https://internest.app", "https://www.internest.app"],
 )
 
 INSTALLED_APPS = [

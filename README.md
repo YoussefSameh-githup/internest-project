@@ -43,7 +43,7 @@ workers with the mock AI provider, and measures accepted vs completed jobs per f
 
 ## Deploy
 
-- PythonAnywhere: `git pull`, `pip install -r requirements.txt`, `migrate`, `collectstatic`, Reload.
+- Production (AWS EC2, behind Cloudflare): `git pull --ff-only origin main`, `pip install -r requirements.txt`, `migrate`, `collectstatic --noinput`, `compilemessages` when needed, then `sudo systemctl restart gunicorn internest-worker`. Server config lives in `deploy/aws/`.
 - Ubuntu VPS / Azure for Students VM: `deploy/azure/README.md` (one-command setup, CI-tested).
 - Backups: `BACKUP_AND_RESTORE.md`.
 
