@@ -106,6 +106,14 @@ class PolicyHeaderTests(Base):
             self.assertIsNotNone(nonce)
             self.assertNotIn("'unsafe-inline'", script_src)
 
+    def test_scripts_and_frames_load_only_from_named_hosts(self):
+        csp = self.client.get(reverse("landing"))["Content-Security-Policy"]
+        rules = {part.split()[0]: part.split()[1:] for part in csp.split(";") if part.strip()}
+        self.assertNotIn("https:", rules["script-src"])
+        self.assertIn("https://cdn.jsdelivr.net", rules["script-src"])
+        self.assertNotIn("https:", rules["frame-src"])
+        self.assertIn("https://maps.google.com", rules["frame-src"])
+
     def test_admin_keeps_its_own_policy(self):
         self.client.force_login(User.objects.create_superuser("boss", "boss@example.com", "pw"))
         csp = self.client.get(reverse("admin:index"))["Content-Security-Policy"]

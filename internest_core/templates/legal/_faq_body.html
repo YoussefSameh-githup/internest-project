@@ -6,6 +6,6 @@
 {% for item in faq_items %}
 <section aria-labelledby="faq-{{ item.id }}">
     <h2 id="faq-{{ item.id }}">{{ item.question }}</h2>
-    <p>{{ item.answer }}{% if item.link %} <a href="{{ item.link }}">{% trans "Learn more" %}</a>{% endif %}</p>
+    <p>{{ item.answer }}{% if item.link %} <a href="{{ item.link }}">{% trans "Learn more" %}<span class="sr-only">: {{ item.question }}</span></a>{% endif %}</p>
 </section>
 {% endfor %}

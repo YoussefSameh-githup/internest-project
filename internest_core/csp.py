@@ -1,7 +1,7 @@
 """Site-wide Content-Security-Policy with a per-response script nonce.
 
 Every request gets a fresh 128-bit nonce (`request.csp_nonce`, `{{ csp_nonce }}` in templates). The header allows
-scripts from our own origin, https: CDNs (Bootstrap, Chart.js) and inline `<script nonce="…">` blocks that carry
+scripts from our own origin, the one CDN a template loads (cdn.jsdelivr.net: Chart.js) and inline `<script nonce="…">` blocks that carry
 that response's nonce. There is NO 'unsafe-inline' for scripts, so injected markup cannot run script, and inline
 event handlers (onclick=…) are refused too: templates use data-* hooks wired in static/js/ui_behaviors.js instead.
 
@@ -18,13 +18,15 @@ from django.conf import settings
 
 BASE = {
     "default-src": "'self'",
-    "script-src": "'self' {nonce} https:",
+    # Named hosts only: a bare https: here would let injected markup load script from ANY https origin, which the
+    # nonce does not block (only 'unsafe-inline' is ignored when a nonce is present). Add a host when a template needs it.
+    "script-src": "'self' {nonce} https://cdn.jsdelivr.net",
     "style-src": "'self' 'unsafe-inline' https:",
     "img-src": "'self' data: blob: https:",
     "font-src": "'self' https: data:",
     "media-src": "'self' blob:",           # Voice-to-CV playback
     "connect-src": "'self'",
-    "frame-src": "'self' https:",          # map previews on opportunities
+    "frame-src": "'self' https://maps.google.com https://www.google.com",  # click-to-load map (ui_behaviors.js)
     "object-src": "'none'",
     "base-uri": "'self'",
     "frame-ancestors": "'none'",

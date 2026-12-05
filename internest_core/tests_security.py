@@ -363,7 +363,7 @@ class ContentSecurityPolicyTests(Base):
                 for rule in ("default-src 'self'", "object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'",
                              "img-src 'self' data: blob: https:"):
                     self.assertIn(rule, csp)
-                self.assertRegex(csp, r"script-src 'self' 'nonce-[A-Za-z0-9_-]{22}' https:;")
+                self.assertRegex(csp, r"script-src 'self' 'nonce-[A-Za-z0-9_-]{22}' https://cdn\.jsdelivr\.net;")
                 self.assertNotIn("unsafe-eval", csp)
 
     def test_signed_in_pages_redirects_and_404s_too(self):

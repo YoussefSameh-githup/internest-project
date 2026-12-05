@@ -79,6 +79,10 @@ class UnsubscribeTests(Base):
             self.assertIn(self.url, message.alternatives[0][0])
             self.assertIn(self.url, message.extra_headers["List-Unsubscribe"])
             self.assertIn("mailto:", message.extra_headers["List-Unsubscribe"])
+            # The plain-text part is readable text with both links, never the HTML source.
+            self.assertNotIn("<", message.body)
+            self.assertIn(self.url, message.body)
+            self.assertIn(f"/internship/{job.pk}/", message.body)
 
     def test_anonymous_visitors_sign_in_first_and_the_page_is_not_indexed(self):
         r = self.client.get(self.url)

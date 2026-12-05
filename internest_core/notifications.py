@@ -59,12 +59,18 @@ def send_new_internship_emails(internship_id) -> dict:
     partner_name = internship.partner.company_name
     subject = f"فرصة تدريب جديدة متاحة: {internship.title} من {partner_name}"
     unsubscribe_url = _absolute_url(reverse("email_unsubscribe"))
+    internship_url = _absolute_url(reverse("internship_detail", args=[internship.pk]))
     html_content = render_to_string("emails/new_internship_notification.html", {
         "internship_title": internship.title,
         "partner_name": partner_name,
-        "internship_url": _absolute_url(reverse("internship_detail", args=[internship.pk])),
+        "internship_url": internship_url,
         "unsubscribe_url": unsubscribe_url,
     })
+    # A real plain-text part (not the HTML source): readable in text-only clients, and spam filters penalise
+    # messages whose text part is raw markup.
+    text_content = (f"فرصة تدريب جديدة من {partner_name}: {internship.title}\n"
+                    f"New opportunity from {partner_name}: {internship.title}\n\n{internship_url}\n\n"
+                    f"إيقاف رسائل الفرص الجديدة / Stop new-opportunity emails: {unsubscribe_url}\n")
     # Same link for every recipient (BCC batches), plus a mailto fallback that mail apps show as "Unsubscribe".
     headers = {"List-Unsubscribe": f"<{unsubscribe_url}>, <mailto:{settings.SUPPORT_EMAIL}?subject=unsubscribe>"}
     recipients = batches = 0
@@ -72,7 +78,7 @@ def send_new_internship_emails(internship_id) -> dict:
     try:
         connection.open()
         for batch in _batches(opted_in_recipients(), batch_size()):
-            msg = EmailMultiAlternatives(subject=subject, body=html_content, from_email=settings.DEFAULT_FROM_EMAIL,
+            msg = EmailMultiAlternatives(subject=subject, body=text_content, from_email=settings.DEFAULT_FROM_EMAIL,
                                          bcc=batch, connection=connection, headers=headers)
             msg.attach_alternative(html_content, "text/html")
             try:
