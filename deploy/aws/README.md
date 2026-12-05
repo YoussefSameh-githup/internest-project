@@ -16,7 +16,12 @@ sudo /usr/local/sbin/update-cloudflare-ips       # refresh now (log: /var/log/up
 | `install_cloudflare_cron.sh` | `/usr/local/sbin/update-cloudflare-ips`, `/etc/cron.d/update-cloudflare-ips` | runs the refresh every Sunday 03:00 UTC from a root-owned copy |
 | `lock_sg_to_cloudflare.sh` | (AWS API, run from your machine) | limits the security group's 80/443 to Cloudflare; see below. **Not applied yet.** |
 | `internest-worker.service` | `/etc/systemd/system/` | the background AI worker (`ASYNC_TASK_BACKEND=db`) |
-| `owner_hardening.sh` | ubuntu crontab, `/etc/ssh/sshd_config.d/10-internest-hardening.conf`, ufw | owner-run (`sudo bash …`), idempotent: daily `check_api_health`; sshd `X11Forwarding no`, `PermitRootLogin no`; ufw allowing only 22/80/443, with a 10-minute auto-disable timer until confirmed from a new SSH session. Prints the rollback for each step |
+| `owner_hardening.sh` | ubuntu crontab, `/etc/ssh/sshd_config.d/10-internest-hardening.conf`, ufw | owner-run (`sudo bash …`), idempotent: daily `check_api_health`; sshd `X11Forwarding no`, `PermitRootLogin no`; ufw allowing only 22/80/443, with a 10-minute auto-disable timer until confirmed from a new SSH session. Prints the rollback for each step. **Applied 2026-12-05 16:23 UTC** (verified: new SSH session OK, site 200, timer cancelled; backups `/home/ubuntu/backups/crontab-ubuntu-20261205-162331.bak`, `sshd-10-internest-hardening.conf.20261205-162331.bak`) |
+
+Network state observed 2026-12-05 from outside (no AWS CLI credentials on the owner PC, so the security group itself was not read):
+tcp/22 open; tcp/80 open at TCP level but nginx closes non-Cloudflare connections (444); tcp/443 not reachable from a
+non-Cloudflare IP. ufw allows 22/80/443 from anywhere, so it neither restricts nor loosens what the security group
+allows; Cloudflare-only on port 80 rests on nginx, not on the network layer.
 
 Security headers (CSP with a per-response script nonce, HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy,
 nosniff, COOP) come from Django (`internest_core/csp.py`),

@@ -428,6 +428,21 @@ class HealthTests(Base):
         watch.check_alerts(prefs)
         self.assertEqual(AutomationEvent.objects.filter(kind="system.worker_down").count(), 1)
 
+    def test_n8n_outage_does_not_feed_the_api_errors_alert(self):
+        from internest_core.api_monitor import provider_row
+        from internest_core.models import APIIncident
+
+        prefs = FounderSettings.load()
+        n8n = provider_row(events.PROVIDER)
+        for _ in range(6):
+            APIIncident.objects.create(provider=n8n, alert_type="server", http_status=502)
+        self.assertNotIn("system.api_errors", watch.check_alerts(prefs))  # its own "delivery failed" notice covers it
+        other = provider_row("gemini")
+        for _ in range(5):
+            APIIncident.objects.create(provider=other, alert_type="server", http_status=500)
+        self.assertIn("system.api_errors", watch.check_alerts(prefs))
+        self.assertEqual(AutomationEvent.objects.get(kind="system.api_errors").payload["incidents_last_hour"], 5)
+
     def test_daily_summary_once(self):
         FounderSettings.objects.update_or_create(pk=1, defaults={"daily_summary": True, "alert_email": "ops@example.com"})
         prefs = FounderSettings.load()

@@ -40,7 +40,10 @@ def check_alerts(prefs) -> list:
         alert("system.disk_space", severity, "Disk space is running low", "/founder/system/", _hour(), {"used_percent": round(snap["disk_percent"])})
     if by_key["backups"]["state"] in (health.DEGRADED, health.UNAVAILABLE):
         alert("system.backup_stale", "warning", "No recent database backup", "/founder/system/", timezone.localdate().isoformat(), {"state": by_key["backups"]["state"]})
-    api_errors = APIIncident.objects.filter(created_at__gte=timezone.now() - timedelta(hours=1)).count()
+    # n8n's own delivery failures are excluded: they already raise "n8n webhook delivery failed", and counting them here
+    # made an n8n outage emit an hourly alert event that was itself sent to the offline n8n (a self-feeding loop).
+    api_errors = (APIIncident.objects.filter(created_at__gte=timezone.now() - timedelta(hours=1))
+                  .exclude(provider__key=events.PROVIDER).count())
     if api_errors >= 5:
         alert("system.api_errors", "warning", "Repeated external API errors", "/founder/system/", _hour(), {"incidents_last_hour": api_errors})
     return raised
