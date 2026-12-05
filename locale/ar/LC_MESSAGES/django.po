@@ -11368,3 +11368,10 @@ msgstr "أُعيدت الأحداث الفاشلة إلى قائمة الإرس�
 
 msgid "No failed events to retry, or n8n is not configured."
 msgstr "لا توجد أحداث فاشلة لإعادة إرسالها، أو n8n غير مُعدّ."
+
+msgid ""
+"There are no open opportunities to compare with yet. Keep verifying your "
+"skills: your readiness shows up here as soon as opportunities open."
+msgstr ""
+"مفيش فرص متاحة نقارن بيها لسه. كمّل توثيق مهاراتك، وجاهزيتك هتظهر هنا أول ما"
+" الفرص تفتح."

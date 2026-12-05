@@ -193,8 +193,14 @@ def queue_delivery(event_pk) -> None:
         logger.exception("Could not queue webhook delivery for event %s", event_pk)
 
 
+RETRYABLE_STATUS = frozenset({404, 408, 429})  # plus every 5xx
+
+
 def deliver(event_pk) -> tuple[int, dict]:
-    """Worker side: POST one event. 2xx done; 408/429/5xx/network retried with backoff; other 4xx failed for good."""
+    """Worker side: POST one event. 2xx done; 404/408/429/5xx/network retried with backoff; other 4xx failed for good.
+
+    n8n answers 404 while its webhook workflow is not registered yet (the first seconds after every n8n restart), so
+    a 404 is transient here: failing it for good lost events sent during that window."""
     from internest_core import http_client
     from internest_core.api_monitor import monitored_api_call
     from internest_core.async_tasks import RetryTask
@@ -219,7 +225,7 @@ def deliver(event_pk) -> tuple[int, dict]:
         AutomationEvent.objects.filter(pk=event.pk).update(status=AutomationEvent.DELIVERED, attempts=attempts,
                                                            last_status_code=code, last_error="", delivered_at=timezone.now())
         return 200, {"delivered": True}
-    return _failed(event, attempts, code, f"HTTP {code}", retry=code in (408, 429) or code >= 500, retry_exc=RetryTask)
+    return _failed(event, attempts, code, f"HTTP {code}", retry=code in RETRYABLE_STATUS or code >= 500, retry_exc=RetryTask)
 
 
 def _failed(event, attempts, code, error, *, retry, retry_exc):

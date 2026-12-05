@@ -113,8 +113,10 @@
             {% else %}
                 <p class="mf-empty">🎉 {% trans "You've verified every top skill in this field. Pick another field or apply to opportunities now." %}</p>
             {% endif %}
-        {% else %}
+        {% elif field %}
             <p class="mf-empty">{% trans "There are no open opportunities in this field yet, so there's nothing to compare. Try “All fields”." %}</p>
+        {% else %}
+            <p class="mf-empty">{% trans "There are no open opportunities to compare with yet. Keep verifying your skills: your readiness shows up here as soon as opportunities open." %}</p>
         {% endif %}
 
         <section class="mf-card mt-6" aria-labelledby="mf-certs-title">

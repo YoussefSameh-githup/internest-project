@@ -352,6 +352,17 @@ class WebhookTests(Base):
         self.assertEqual(event.status, AutomationEvent.FAILED)
         self.assertTrue(FounderNotification.objects.filter(category="automation").exists())
 
+    def test_404_while_n8n_restarts_is_retried_not_lost(self):
+        with mock.patch("internest_core.http_client.post", return_value=http_response(404)):
+            event = self.emit()
+            with self.assertLogs("internest_core.async_tasks", "WARNING"):
+                async_tasks.run_next()
+        event.refresh_from_db()
+        self.assertEqual((event.status, event.attempts, event.last_status_code), (AutomationEvent.PENDING, 1, 404))
+        with mock.patch("internest_core.http_client.post", return_value=http_response(200)):
+            events.deliver(event.pk)
+        self.assertEqual(AutomationEvent.objects.get(pk=event.pk).status, AutomationEvent.DELIVERED)
+
     def test_4xx_is_not_retried_and_can_be_retried_by_the_founder(self):
         with mock.patch("internest_core.http_client.post", return_value=http_response(401)):
             event = self.emit()

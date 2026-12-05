@@ -181,9 +181,12 @@ class DashboardViewTests(ReadinessTests):
     def test_empty_state_and_certificate_list(self):
         submit_certificate(self.student, self.skill, "My cert", url="https://example.com/c")
         page = self.client.get(reverse("student_dashboard"))
-        self.assertContains(page, "no open opportunities")
+        self.assertContains(page, "no open opportunities to compare with yet")
+        self.assertNotContains(page, "Try “All fields”")  # already on all fields: never suggest it
         self.assertContains(page, "My cert")
         self.assertContains(page, "Under review")
+        field_page = self.client.get(reverse("student_dashboard"), {"field": self.skill.discipline})
+        self.assertContains(field_page, "Try “All fields”")
 
     def test_arabic(self):
         self.client.cookies["internest_lang"] = "ar"
