@@ -301,6 +301,13 @@ def automations(request):
             ok = events.retry(event)
             audit(request, "webhook_retry", f"event:{event.pk}", ok=ok)
             messages.success(request, _("Event queued again.")) if ok else messages.error(request, _("Only failed events can be retried."))
+        elif op == "retry_all":
+            n = events.retry_failed()
+            audit(request, "webhook_retry_all", f"events:{n}", ok=bool(n))
+            if n:
+                messages.success(request, _("Failed events queued again: %(n)s") % {"n": n})
+            else:
+                messages.error(request, _("No failed events to retry, or n8n is not configured."))
         return redirect("founder:automations")
     status = request.GET.get("status", "")
     qs = AutomationEvent.objects.all()
@@ -312,7 +319,7 @@ def automations(request):
     return render(request, "founder/automations.html", _ctx(
         request, "automations", page=_page(request, qs), status=status, configured=events.is_configured(),
         tabs=[(code, label, counts.get(code, 0)) for code, label in AutomationEvent.STATUSES],
-        host=events.target_host(), last_ok=last_ok, last_fail=last_fail, secret_ok=len(events.webhook_secret()) >= 32,
+        host=events.target_host(), failed=counts.get(AutomationEvent.FAILED, 0), last_ok=last_ok, last_fail=last_fail, secret_ok=len(events.webhook_secret()) >= 32,
         url_set=bool(getattr(settings, "N8N_WEBHOOK_URL", ""))))
 
 

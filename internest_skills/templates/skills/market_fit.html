@@ -157,7 +157,7 @@
 
 {% block extra_scripts %}
 {% trans "Market demand" as t_market %}{% trans "Your verified level" as t_you %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
 <script nonce="{{ csp_nonce }}">
 (function () {
   var dialog = document.getElementById("cert-dialog"), select = dialog.querySelector("[data-cert-select]");

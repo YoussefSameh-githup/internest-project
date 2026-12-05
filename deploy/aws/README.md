@@ -16,6 +16,7 @@ sudo /usr/local/sbin/update-cloudflare-ips       # refresh now (log: /var/log/up
 | `install_cloudflare_cron.sh` | `/usr/local/sbin/update-cloudflare-ips`, `/etc/cron.d/update-cloudflare-ips` | runs the refresh every Sunday 03:00 UTC from a root-owned copy |
 | `lock_sg_to_cloudflare.sh` | (AWS API, run from your machine) | limits the security group's 80/443 to Cloudflare; see below. **Not applied yet.** |
 | `internest-worker.service` | `/etc/systemd/system/` | the background AI worker (`ASYNC_TASK_BACKEND=db`) |
+| `owner_hardening.sh` | ubuntu crontab, `/etc/ssh/sshd_config.d/10-internest-hardening.conf`, ufw | owner-run (`sudo bash …`), idempotent: daily `check_api_health`; sshd `X11Forwarding no`, `PermitRootLogin no`; ufw allowing only 22/80/443, with a 10-minute auto-disable timer until confirmed from a new SSH session. Prints the rollback for each step |
 
 Security headers (CSP with a per-response script nonce, HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy,
 nosniff, COOP) come from Django (`internest_core/csp.py`),

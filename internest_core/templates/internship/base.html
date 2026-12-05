@@ -52,7 +52,11 @@
     {% endif %}
 
     {# Bootstrap + icons are served from our own origin (static/vendor/README.md): no third-party hop before first paint. #}
-    <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css' %}">
+    {# Icons are decorative and their sheet is ~99% unused per page, so it loads after first paint (media swap below); #}
+    {# styles.css reserves each .bi box, so nothing shifts when the glyphs arrive. #}
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css' %}" media="print" data-async-css>
+    <noscript><link rel="stylesheet" href="{% static 'vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css' %}"></noscript>
+    <script nonce="{{ csp_nonce }}">document.querySelectorAll("link[data-async-css]").forEach(function (l) { function on() { l.media = "all"; } if (l.sheet) { on(); } else { l.addEventListener("load", on); } });</script>
     {% if LANGUAGE_BIDI %}
         <link rel="stylesheet" href="{% static 'vendor/bootstrap-5.3.3/bootstrap.rtl.min.css' %}">
     {% else %}

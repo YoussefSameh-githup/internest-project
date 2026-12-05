@@ -140,6 +140,16 @@ class TemplateSourceTests(SimpleTestCase):
                 self.assertIsNone(INLINE_HANDLER.search(text), rel)
                 self.assertIsNone(JS_URL.search(text), rel)
 
+    def test_third_party_scripts_are_pinned_with_subresource_integrity(self):
+        found = 0
+        for rel, text in self.templates():
+            for tag in re.findall(r"<script\b[^>]*\bsrc=\"https?://[^>]*>", text):
+                found += 1
+                with self.subTest(template=rel):
+                    self.assertRegex(tag, r'integrity="sha(384|512)-[A-Za-z0-9+/=]{40,}"', rel)
+                    self.assertIn('crossorigin="anonymous"', tag, rel)
+        self.assertGreaterEqual(found, 1)  # market fit's Chart.js; the scan must not silently match nothing
+
     def test_every_inline_script_carries_the_nonce(self):
         for rel, text in self.templates():
             for attrs in inline_script_attrs(text):

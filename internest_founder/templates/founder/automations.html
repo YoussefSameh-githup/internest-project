@@ -2,7 +2,7 @@
 {% block title %}{% trans "Automations" %}{% endblock %}
 {% block content %}
 <div class="fc-head"><div><h1>{% trans "Automations (n8n)" %}</h1><p class="fc-sub">{% trans "Django stays the source of truth. Business events are recorded here and, when n8n is connected, delivered as signed webhooks by the background worker." %}</p></div>
-<form method="post">{% csrf_token %}<input type="hidden" name="op" value="test"><button class="fc-btn" type="submit" {% if not configured %}disabled{% endif %}><i class="bi bi-plug"></i>{% trans "Send test event" %}</button></form></div>
+<div class="fc-actions"><form method="post">{% csrf_token %}<input type="hidden" name="op" value="test"><button class="fc-btn" type="submit" {% if not configured %}disabled{% endif %}><i class="bi bi-plug"></i>{% trans "Send test event" %}</button></form>{% if failed and configured %}<form method="post">{% csrf_token %}<input type="hidden" name="op" value="retry_all"><button class="fc-btn" type="submit"><i class="bi bi-arrow-repeat"></i>{% blocktrans with n=failed %}Retry failed events ({{ n }}){% endblocktrans %}</button></form>{% endif %}</div></div>
 <div class="fc-cols">
 <section class="fc-card"><h2>{% trans "Connection" %}</h2><dl class="fc-dl">
     <dt>{% trans "Status" %}</dt><dd>{% if configured %}<span class="fc-pill is-healthy">{% trans "Configured" %}</span> {{ host }}{% else %}<span class="fc-pill is-unknown">{% trans "Not connected" %}</span>{% endif %}</dd>

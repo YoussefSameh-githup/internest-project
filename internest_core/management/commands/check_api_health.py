@@ -1,6 +1,6 @@
 """Validate every registered API key and check the paid balances: python manage.py check_api_health
 
-Schedule it daily on PythonAnywhere (Tasks tab). Real problems email ADMIN_ALERT_EMAIL (30-minute cooldown); no fake test alerts
+Schedule it daily in the EC2 crontab (deploy/aws/owner_hardening.sh installs it). Real problems email ADMIN_ALERT_EMAIL (30-minute cooldown); no fake test alerts
 are sent. Exit status 1 when a key is rejected/unreachable or a balance is low, so the task log shows it too."""
 from django.core.management.base import BaseCommand, CommandError
 

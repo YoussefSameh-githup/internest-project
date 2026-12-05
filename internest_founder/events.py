@@ -246,6 +246,24 @@ def retry(event) -> bool:
     return True
 
 
+RETRY_BATCH = 200
+
+
+def retry_failed(limit: int = RETRY_BATCH) -> int:
+    """Founder action after an n8n outage: re-queue the newest failed events (oldest first) in one go."""
+    from .models import AutomationEvent
+
+    if not is_configured():
+        return 0
+    pks = sorted(AutomationEvent.objects.filter(status=AutomationEvent.FAILED).order_by("-pk")
+                 .values_list("pk", flat=True)[:limit])
+    if not pks:
+        return 0
+    AutomationEvent.objects.filter(pk__in=pks, status=AutomationEvent.FAILED).update(status=AutomationEvent.PENDING, attempts=0)
+    transaction.on_commit(lambda: [queue_delivery(pk) for pk in pks])
+    return len(pks)
+
+
 # ---------------------------------------------------------------- milestones
 def milestone(name: str, total: int, step: int, link: str) -> None:
     """Fires once per threshold (50, 100, 150 ... users): the dedupe key is the level, not the exact count."""

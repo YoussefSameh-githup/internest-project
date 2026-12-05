@@ -362,6 +362,28 @@ class WebhookTests(Base):
             self.assertTrue(events.retry(event))
         self.assertEqual(AutomationEvent.objects.get(pk=event.pk).status, AutomationEvent.PENDING)
 
+    def test_founder_requeues_every_failed_event_after_an_outage(self):
+        with mock.patch("internest_core.http_client.post", return_value=http_response(401)):
+            failed = [self.emit(), self.emit()]
+            for event in failed:
+                events.deliver(event.pk)
+        delivered = self.emit()
+        AutomationEvent.objects.filter(pk=delivered.pk).update(status=AutomationEvent.DELIVERED)
+        self.client.force_login(self.student_user)
+        self.client.post(reverse("founder:automations"), {"op": "retry_all"})  # not a founder: nothing changes
+        self.assertEqual(AutomationEvent.objects.filter(status=AutomationEvent.FAILED).count(), 2)
+        self.client.force_login(self.founder)
+        self.assertContains(self.client.get(reverse("founder:automations")), 'value="retry_all"')
+        with self.captureOnCommitCallbacks(execute=True):
+            r = self.client.post(reverse("founder:automations"), {"op": "retry_all"})
+        self.assertRedirects(r, reverse("founder:automations"), fetch_redirect_response=False)
+        statuses = dict(AutomationEvent.objects.values_list("pk", "status"))
+        self.assertEqual([statuses[e.pk] for e in failed], [AutomationEvent.PENDING] * 2)
+        self.assertEqual(statuses[delivered.pk], AutomationEvent.DELIVERED)  # delivered events are never re-sent
+        self.assertNotContains(self.client.get(reverse("founder:automations")), 'value="retry_all"')
+        with override_settings(N8N_WEBHOOK_URL=""):
+            self.assertEqual(events.retry_failed(), 0)
+
     def test_http_webhook_urls_are_refused(self):
         with override_settings(N8N_WEBHOOK_URL="http://n8n.example/hook"):
             self.assertFalse(events.is_configured())

@@ -11359,3 +11359,12 @@ msgstr ""
 
 msgid "Prove your skills and find real opportunities with startups."
 msgstr "أثبت مهاراتك واعثر على فرص حقيقية مع الشركات الناشئة."
+
+msgid "Retry failed events (%(n)s)"
+msgstr "إعادة إرسال الأحداث الفاشلة (%(n)s)"
+
+msgid "Failed events queued again: %(n)s"
+msgstr "أُعيدت الأحداث الفاشلة إلى قائمة الإرسال: %(n)s"
+
+msgid "No failed events to retry, or n8n is not configured."
+msgstr "لا توجد أحداث فاشلة لإعادة إرسالها، أو n8n غير مُعدّ."

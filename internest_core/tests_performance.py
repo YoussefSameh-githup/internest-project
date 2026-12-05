@@ -323,6 +323,10 @@ class FrontEndTests(Base):
         self.assertIn('async_task_poller', html)
         self.assertRegex(html, r'vendor/fonts/fonts-(rtl|ltr)')
         self.assertRegex(html, r'rel="preload" href="/static/vendor/fonts/(cairo-arabic|inter-latin)-wght-normal(\.[0-9a-f]+)?\.woff2" as="font"')
+        # The icon sheet (decorative, ~99% unused per page) must not block first paint; a nonced swap and <noscript> load it.
+        self.assertRegex(html, r'bootstrap-icons\.min(\.[0-9a-f]+)?\.css" media="print" data-async-css>')
+        self.assertIn('link[data-async-css]', html)
+        self.assertRegex(html, r'<noscript><link rel="stylesheet" href="[^"]*bootstrap-icons')
         for third_party in ("cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"):
             self.assertNotIn(third_party, html)  # UI libraries and fonts come from /static/vendor/: nothing else before first paint
 
