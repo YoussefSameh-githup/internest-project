@@ -1,5 +1,5 @@
 {% extends 'legal/_layout.html' %}
-{% load i18n %}
+{% load i18n lang_urls %}
 
 {% block title %}{% trans "Refund policy" %} — Internest{% endblock %}
 
@@ -25,7 +25,7 @@
 
 <h2>4. حالات لا يُسترد فيها المبلغ</h2>
 <ul>
-    <li>الحسابات التي تم إيقافها بسبب مخالفة <a href="{% url 'terms' %}">الشروط والأحكام</a>.</li>
+    <li>الحسابات التي تم إيقافها بسبب مخالفة <a href="{% public_url 'terms' %}">الشروط والأحكام</a>.</li>
 </ul>
 
 <h2>5. كيفية طلب الاسترجاع</h2>
@@ -60,7 +60,7 @@
 
 <h2>4. When refunds are not available</h2>
 <ul>
-    <li>Accounts suspended for breaking our <a href="{% url 'terms' %}">Terms &amp; Conditions</a>.</li>
+    <li>Accounts suspended for breaking our <a href="{% public_url 'terms' %}">Terms &amp; Conditions</a>.</li>
 </ul>
 
 <h2>5. How to request a refund</h2>

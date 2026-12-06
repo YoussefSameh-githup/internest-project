@@ -82,7 +82,10 @@ class TrustPageTests(ApplicationsBase):
             self.assertNotContains(page, hidden)
 
     def test_linked_from_footer_preview_and_skills_hub(self):
+        self.assertContains(self.client.get(reverse("landing")), f'href="{reverse("trust_en")}"')  # English page → English twin
+        self.client.cookies["internest_lang"] = "ar"
         self.assertContains(self.client.get(reverse("landing")), f'href="{URL}"')
+        del self.client.cookies["internest_lang"]
         self.client.force_login(self.founder)
         self.assertContains(self.client.get(reverse("talent_pool")), f'href="{URL}"')
         PartnerProfile.objects.filter(pk=self.partner.pk).update(is_fully_verified=False)

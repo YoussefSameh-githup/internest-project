@@ -1,5 +1,5 @@
 {% extends 'internship/base.html' %}
-{% load i18n %}
+{% load i18n lang_urls %}
 
 {% block title %}{% trans "Why trust Internest?" %} — Internest{% endblock %}
 
@@ -99,7 +99,7 @@
                 </div>
             </div>
             <p class="tr-note">{% trans "We are reviewing our obligations under Egypt's Personal Data Protection Law (Law No. 151 of 2020) and, where it applies, the EU GDPR. We don't claim formal compliance until that review is complete." %}
-                <a href="{% url 'privacy' %}">{% trans "Privacy policy" %}</a></p>
+                <a href="{% public_url 'privacy' %}">{% trans "Privacy policy" %}</a></p>
         </section>
 
         <section id="evidence" class="tr-sec" aria-labelledby="h-evidence">
@@ -168,7 +168,7 @@
 
         <aside class="tr-cta">
             <a href="{% url 'startup_register' %}" class="btn btn--primary">{% trans "Register your company, free" %}</a>
-            <a href="{% url 'refund_policy' %}" class="btn btn--ghost">{% trans "Refund policy" %}</a>
+            <a href="{% public_url 'refund_policy' %}" class="btn btn--ghost">{% trans "Refund policy" %}</a>
         </aside>
     </div>
 </article>

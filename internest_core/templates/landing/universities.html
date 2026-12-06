@@ -1,4 +1,4 @@
-{% load founder_tags static %}<!doctype html>
+{% load founder_tags static lang_urls %}<!doctype html>
 <html lang="{{ page_lang }}" dir="{% if page_lang == 'ar' %}rtl{% else %}ltr{% endif %}">
 <head>
 <meta charset="utf-8">
@@ -44,7 +44,7 @@
   }
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:84px} /* sticky .top header (67px) + air */
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.7 var(--body);-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4{font-family:var(--head);margin:0;line-height:1.25;font-weight:600;letter-spacing:-.01em}
 p{margin:0}
@@ -154,7 +154,7 @@ html[dir="ltr"] .sel{background-position:right 12px center;padding:8px 32px 8px 
 .view.on{display:grid}
 @media (max-width:900px){
   .app-grid{grid-template-columns:1fr}
-  .side{flex-direction:row;overflow-x:auto;padding:10px;border-inline-end:0;border-bottom:1px solid var(--line);gap:6px}
+  .side{flex-direction:row;flex-wrap:wrap;padding:10px;border-inline-end:0;border-bottom:1px solid var(--line);gap:6px}
   .uni,.side-foot{display:none}
   .nav-i{white-space:nowrap;width:auto}
   .bar,.view{padding-left:16px;padding-right:16px}
@@ -279,12 +279,15 @@ table.t td.n{font-variant-numeric:tabular-nums}
 .pg.p2{inset-inline-start:210px;top:22px;transform:rotate(3deg);z-index:1}
 html[dir="rtl"] .pg.p2{transform:rotate(-3deg)}
 @media (max-width:560px){.pg{width:260px;height:360px;padding:22px}.pg.p2{inset-inline-start:70px}.stack{height:390px}}
+@media (max-width:380px){.pg.p2{inset-inline-start:24px}} /* the back sheet stays on screen at 320px */
 .pg-top{display:flex;justify-content:space-between;font-size:11px;color:#5d6678}
 .pg h4{font:600 20px/1.35 var(--head);margin-top:70px}
 .pg .pg-m{font-size:12px;color:#47526a;margin-top:8px}
 .pg .pg-band{position:absolute;inset-inline:0;bottom:0;height:110px;background:#14213a;color:#c9d2e3;padding:22px 28px;font-size:11px}
 .pg .pg-band b{display:block;color:#fff;font:500 13px var(--head)}
 .seal{position:absolute;inset-inline-end:22px;bottom:128px;width:84px;height:84px;border-radius:50%;border:2px solid #b07d1a;color:#7a5410;display:grid;place-items:center;text-align:center;font:600 10.5px/1.3 var(--head);padding:10px;transform:rotate(-10deg);background:#fbf4e3}
+/* phones: the seal moves between the header line and the title, never on top of the title */
+@media (max-width:560px){.pg h4{margin-top:92px}.pg .seal{top:58px;bottom:auto;inset-inline-end:16px;width:62px;height:62px;font-size:8px;padding:6px}}
 .mini-k{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .mini-k div{border:1px solid #e3e6eb;border-radius:6px;padding:8px}
 .mini-k b{display:block;font:600 16px var(--head)}
@@ -416,7 +419,7 @@ footer .f-links a{color:inherit}
 <!-- =========================== HEADER =========================== -->
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="{% url 'landing' %}" aria-label="Internest">
+    <a class="logo" href="{% public_url 'landing' %}" aria-label="Internest">
       <span class="logo-tile"><span class="lg" role="img" aria-label="Internest logo"></span></span>
       <b>Internest</b><small><span class="ar">للجامعات</span><span class="en">for Universities</span></small>
     </a>
@@ -533,7 +536,7 @@ footer .f-links a{color:inherit}
         </div>
       </div>
     </div>
-    <p class="app-note"><span class="ar">جرّبوا: غيّروا الكلية من القائمة، وتنقلوا بين الأقسام، وحرّكوا الماوس على الرسوم.</span><span class="en">Try it: switch faculty, move between sections, and hover over the charts.</span></p>
+    <p class="app-note"><span class="ar">جرّبوا: غيّروا الكلية من القائمة، وتنقلوا بين الأقسام، وحرّكوا الماوس على الرسوم أو المسوها لعرض التفاصيل.</span><span class="en">Try it: switch faculty, move between sections, and hover over or tap the charts for details.</span></p>
   </div>
 </section>
 
@@ -698,7 +701,7 @@ footer .f-links a{color:inherit}
   <div class="wrap">
     <span class="f-brand"><span class="logo-tile"><span class="lg" role="img" aria-label="Internest logo"></span></span>© 2026 Internest</span>
     <span><span class="ar">كل الأرقام والأسماء في الداشبورد والتقرير النموذجي افتراضية.</span><span class="en">All figures and names in the demo dashboard and sample report are fictional.</span></span>
-    <span class="f-links"><a href="{% url 'landing' %}">Internest</a> · <a href="{% url 'privacy' %}"><span class="ar">سياسة الخصوصية</span><span class="en">Privacy</span></a> · <a href="{% url 'terms' %}"><span class="ar">الشروط والأحكام</span><span class="en">Terms</span></a></span>
+    <span class="f-links"><a href="{% public_url 'landing' %}">Internest</a> · <a href="{% public_url 'privacy' %}"><span class="ar">سياسة الخصوصية</span><span class="en">Privacy</span></a> · <a href="{% public_url 'terms' %}"><span class="ar">الشروط والأحكام</span><span class="en">Terms</span></a></span>
   </div>
 </footer>
 
@@ -731,7 +734,10 @@ const L=(o)=> typeof o==="string"? o : o[lang];
 const fmt=(n)=> new Intl.NumberFormat("en-US").format(n);
 const tip=$("#tip");
 function showTip(html,x,y){tip.innerHTML=html;tip.classList.add("on");const r=tip.getBoundingClientRect();let l=x+14,t=y+14;if(l+r.width>innerWidth-8)l=x-r.width-14;if(t+r.height>innerHeight-8)t=y-r.height-14;tip.style.left=l+"px";tip.style.top=t+"px";}
-function hideTip(){tip.classList.remove("on");}
+function hideTip(){tip.classList.remove("on");document.querySelectorAll(".lc.hov").forEach(s=>s.classList.remove("hov"));}
+/* touch has no "leave": a tap elsewhere or a scroll closes the details a tap opened */
+document.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"&&!e.target.closest(".hit,.pb-row"))hideTip();},{passive:true});
+addEventListener("scroll",hideTip,{passive:true});
 function grow(){requestAnimationFrame(()=>requestAnimationFrame(()=>{$$("[data-w]").forEach(e=>e.style.width=e.dataset.w);$$("[data-h]").forEach(e=>e.style.height=e.dataset.h);}));}
 
 /* ---------- fictional data ---------- */
@@ -814,8 +820,9 @@ function renderLine(d){
   const move=(cx,cy)=>{const r=svg.getBoundingClientRect();const sx=(cx-r.left)*W/r.width;let i=Math.round((sx-p.l)/((W-p.l-p.r)/(n-1)));i=Math.max(0,Math.min(n-1,i));
     cr.setAttribute("x1",x(i));cr.setAttribute("x2",x(i));dot.setAttribute("cx",x(i));dot.setAttribute("cy",y(data[i]));svg.classList.add("hov");
     showTip(`<b>${lang==="ar"?"الأسبوع":"Week"} ${i+1}</b><br>${fmt(data[i])} ${lang==="ar"?"طالب نشط":"active students"}`,cx,cy);};
-  hit.addEventListener("mousemove",e=>move(e.clientX,e.clientY));
-  hit.addEventListener("mouseleave",()=>{svg.classList.remove("hov");hideTip();});
+  hit.addEventListener("pointermove",e=>move(e.clientX,e.clientY));
+  hit.addEventListener("pointerdown",e=>move(e.clientX,e.clientY));
+  hit.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"){svg.classList.remove("hov");hideTip();}});
 }
 function renderFunnel(d){
   const m=d.funnel[0];
@@ -828,7 +835,7 @@ function renderPairs(d){
     <div class="pb-line"><div class="fill n" data-w="calc((100% - 44px) * ${s[2]/100})"></div><span class="v">${s[2]}%</span></div></div></div>`).join("");
   $$("#pairs .pb-row").forEach(r=>{const s=d.skills[+r.dataset.i];
     const h=`<b>${L(s[0])}</b><br>${lang==="ar"?"مطلوبة في":"Required in"} ${s[1]}% ${lang==="ar"?"من الفرص":"of opportunities"}<br>${lang==="ar"?"أثبتها":"Proven by"} ${s[2]}% ${lang==="ar"?"من الطلاب":"of students"}<br>${lang==="ar"?"الفجوة":"Gap"}: ${s[1]-s[2]} ${lang==="ar"?"نقطة":"pts"}`;
-    r.onmousemove=e=>showTip(h,e.clientX,e.clientY); r.onmouseleave=hideTip;});
+    r.onpointermove=r.onpointerdown=e=>showTip(h,e.clientX,e.clientY); r.onpointerleave=e=>{if(e.pointerType==="mouse")hideTip();};});
 }
 function renderCols(el,vals,labels,fmtv){
   const m=Math.max(...vals)*1.12;

@@ -1,4 +1,4 @@
-{% load founder_tags static i18n skills_tags lounge_tags asset_tags notice_tags %}
+{% load founder_tags static i18n skills_tags lounge_tags asset_tags notice_tags lang_urls %}
 {% get_current_language as LANGUAGE_CODE %}
 {% get_current_language_bidi as LANGUAGE_BIDI %}
 <!DOCTYPE html>
@@ -109,7 +109,7 @@
             {% if user.is_authenticated %}
                 <a href="{% url 'home_redirect' %}" class="nav__brand" aria-label="Internest">
             {% else %}
-                <a href="{% url 'landing' %}" class="nav__brand" aria-label="Internest">
+                <a href="{% public_url 'landing' %}" class="nav__brand" aria-label="Internest">
             {% endif %}
                 {% include "components/brand_mark.html" with gid="navMark" %}
                 {% include "components/brand_wordmark.html" %}
@@ -135,10 +135,10 @@
                         {% endwith %}
                     {% endif %}
                 {% else %}
-                    <li><a href="{% url 'landing' %}#features" class="nav__link">{% trans "For students" %}</a></li>
-                    <li><a href="{% url 'landing' %}#startups" class="nav__link">{% trans "For startups" %}</a></li>
-                    <li><a href="{% url 'university_landing' %}" class="nav__link">{% trans "For universities" %}</a></li>
-                    <li><a href="{% url 'landing' %}#how-it-works" class="nav__link">{% trans "How it works" %}</a></li>
+                    <li><a href="{% public_url 'landing' %}#features" class="nav__link">{% trans "For students" %}</a></li>
+                    <li><a href="{% public_url 'landing' %}#startups" class="nav__link">{% trans "For startups" %}</a></li>
+                    <li><a href="{% public_url 'university_landing' %}" class="nav__link">{% trans "For universities" %}</a></li>
+                    <li><a href="{% public_url 'landing' %}#how-it-works" class="nav__link">{% trans "How it works" %}</a></li>
                 {% endif %}
                 {# Phones: the bar's Logout button is hidden by the stylesheet, so the drawer carries it (same shared form). #}
                 {% if user.is_authenticated %}
@@ -205,7 +205,7 @@
         <div class="container">
             <div class="footer__grid">
                 <div>
-                    <a href="{% url 'landing' %}" class="footer__brand" aria-label="Internest">
+                    <a href="{% public_url 'landing' %}" class="footer__brand" aria-label="Internest">
                         {% include "components/brand_mark.html" with gid="footMark" %}
                         {% include "components/brand_wordmark.html" %}
                     </a>
@@ -233,7 +233,7 @@
                     <h2 class="footer__heading">{% trans "For startups & universities" %}</h2>
                     <ul class="footer__list">
                         <li><a href="{% url 'contact_partner' %}">{% trans "Join as partner" %}</a></li>
-                        <li><a href="{% url 'university_landing' %}">{% trans "Internest for universities" %}</a></li>
+                        <li><a href="{% public_url 'university_landing' %}">{% trans "Internest for universities" %}</a></li>
                         <li><a href="{% url 'login' %}">{% trans "Partner login" %}</a></li>
                         <li><a href="{% url 'startup_register' %}">{% trans "Register your company, free" %}</a></li>
                     </ul>
@@ -242,12 +242,12 @@
                 <div>
                     <h2 class="footer__heading">{% trans "Platform" %}</h2>
                     <ul class="footer__list">
-                        <li><a href="{% url 'trust' %}">{% trans "Why trust Internest?" %}</a></li>
-                        <li><a href="{% url 'faq' %}">{% trans "Questions about Internest" %}</a></li>
-                        <li><a href="{% url 'privacy' %}">{% trans "Privacy policy" %}</a></li>
-                        <li><a href="{% url 'terms' %}">{% trans "Terms & conditions" %}</a></li>
-                        <li><a href="{% url 'refund_policy' %}">{% trans "Refund & cancellation policy" %}</a></li>
-                        <li><a href="{% url 'contact' %}">{% trans "Contact us" %}</a></li>
+                        <li><a href="{% public_url 'trust' %}">{% trans "Why trust Internest?" %}</a></li>
+                        <li><a href="{% public_url 'faq' %}">{% trans "Questions about Internest" %}</a></li>
+                        <li><a href="{% public_url 'privacy' %}">{% trans "Privacy policy" %}</a></li>
+                        <li><a href="{% public_url 'terms' %}">{% trans "Terms & conditions" %}</a></li>
+                        <li><a href="{% public_url 'refund_policy' %}">{% trans "Refund & cancellation policy" %}</a></li>
+                        <li><a href="{% public_url 'contact' %}">{% trans "Contact us" %}</a></li>
                     </ul>
                 </div>
             </div>

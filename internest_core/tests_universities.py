@@ -41,9 +41,10 @@ class UniversityLandingTests(TestCase):
         page = self.client.get(reverse("landing"))
         card = page.content.decode()
         card = card[card.index('id="universities"'):]
-        self.assertIn(f'href="{URL}" class="btn btn--lp-ghost btn--lg" data-university-cta', card[:3000])
-        self.assertContains(page, f'<a href="{URL}" class="nav__link">')
-        self.assertContains(page, f'<li><a href="{URL}">Internest for universities</a></li>')
+        en = reverse("university_landing_en")  # English visitors stay on the English page
+        self.assertIn(f'href="{en}" class="btn btn--lp-ghost btn--lg" data-university-cta', card[:3000])
+        self.assertContains(page, f'<a href="{en}" class="nav__link">')
+        self.assertContains(page, f'<li><a href="{en}">Internest for universities</a></li>')
 
     def test_booking_requests_are_logged(self):
         resp = self.client.post(INQUIRY, FORM)

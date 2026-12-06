@@ -132,7 +132,8 @@
    ========================================================================== */
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+/* The nav is sticky: every in-page jump (#section links, skip link, :target) stops below it, never under it. */
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: calc(var(--navbar-height) + 16px); }
 
 body {
     margin: 0;
@@ -388,7 +389,7 @@ html[dir="rtl"] .nav__brand, html[dir="rtl"] .footer__brand { direction: ltr; } 
     font-size: var(--text-xs);
 }
 
-.btn--block { display: flex; width: 100%; }
+.btn--block { display: flex; width: 100%; white-space: normal; text-align: center; overflow-wrap: anywhere; } /* long labels (an e-mail) wrap instead of overflowing on phones */
 
 .btn--primary {
     background-color: var(--brand-700);
@@ -467,6 +468,7 @@ html[dir="rtl"] .nav__brand, html[dir="rtl"] .footer__brand { direction: ltr; } 
                 box-shadow var(--duration-base) var(--ease-out),
                 border-color var(--duration-base) var(--ease-out);
 }
+.card--roomy { padding: clamp(var(--space-5), 6vw, var(--space-10)); } /* after .card: generous on desktop, fits a 360px phone */
 
 .card--hover:hover {
     transform: translateY(-4px);
@@ -1697,7 +1699,6 @@ html[dir="ltr"] {
 .invite-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #e0e7ff; flex-wrap: wrap; }
 .invite-row:first-of-type { border-top: 0; }
 .talent-hint { display: block; margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: var(--accent-50); color: #9a3412; }
-#talent-pool { scroll-margin-top: 96px; }
 .invited-badge { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 6px; padding: 3px 10px; border-radius: 999px; background: linear-gradient(135deg, var(--accent-100), #fed7aa); color: #9a3412; font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
 .invite-banner { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 12px; background: linear-gradient(135deg, var(--accent-50), var(--accent-100)); border: 1px solid #fed7aa; color: #9a3412; font-size: var(--text-sm); font-weight: 600; }
 
@@ -1762,7 +1763,7 @@ a.pf-stat:hover { border-color: #c7d2fe; }
 .pf-help { color: #64748b; font-size: var(--text-xs); }
 
 /* Talent Pool switch */
-.pf-pool { margin-top: 20px; padding: 16px 18px; border-radius: 16px; background: linear-gradient(135deg, #eef2ff, #f5f3ff); border: 1px solid #e0e7ff; scroll-margin-top: 96px; }
+.pf-pool { margin-top: 20px; padding: 16px 18px; border-radius: 16px; background: linear-gradient(135deg, #eef2ff, #f5f3ff); border: 1px solid #e0e7ff; }
 .pf-switch { position: relative; display: flex; align-items: flex-start; gap: 14px; cursor: pointer; }
 .pf-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .pf-switch__track { position: relative; flex-shrink: 0; width: 46px; height: 26px; margin-top: 2px; border-radius: 999px; background: #cbd5e1; transition: background .2s; }
@@ -2004,7 +2005,6 @@ a.pf-stat:hover { border-color: #c7d2fe; }
   color: var(--brand-800); font-weight: 600; text-decoration: none; }
 .tr-toc a:hover, .tr-toc a:focus-visible { background: var(--brand-100); }
 .tr-body { display: grid; gap: 36px; padding-block: 32px 56px; max-width: 920px; }
-.tr-sec { scroll-margin-top: calc(var(--navbar-height) + 16px); }
 .tr-sec h2 { margin: 0 0 12px; font-size: clamp(1.25rem, 2.6vw, 1.6rem); color: #0f172a; }
 .tr-h3 { margin: 24px 0 10px; font-size: 1.1rem; }
 .tr-sec p { color: #334155; line-height: 1.75; }

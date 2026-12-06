@@ -1,12 +1,12 @@
 {% extends 'legal/_layout.html' %}
-{% load i18n %}
+{% load i18n lang_urls %}
 
 {% block title %}{% trans "Terms & conditions" %} — Internest{% endblock %}
 
 {% block ar %}
 <h1>الشروط والأحكام</h1>
 <p class="lg-updated">آخر تحديث: {{ updated|date:"Y/m/d" }}</p>
-<p>تنظم هذه الشروط استخدامك لمنصة Internest، وهي منصة مصرية مقرها القاهرة تربط الطلاب بالشركات الناشئة والجامعات من خلال مهارات موثقة وفرص عمل حقيقية. بإنشاء حساب أو استخدام المنصة فإنك توافق على هذه الشروط وعلى <a href="{% url 'privacy' %}">سياسة الخصوصية</a> و<a href="{% url 'refund_policy' %}">سياسة الاسترجاع والإلغاء</a>.</p>
+<p>تنظم هذه الشروط استخدامك لمنصة Internest، وهي منصة مصرية مقرها القاهرة تربط الطلاب بالشركات الناشئة والجامعات من خلال مهارات موثقة وفرص عمل حقيقية. بإنشاء حساب أو استخدام المنصة فإنك توافق على هذه الشروط وعلى <a href="{% public_url 'privacy' %}">سياسة الخصوصية</a> و<a href="{% public_url 'refund_policy' %}">سياسة الاسترجاع والإلغاء</a>.</p>
 
 <h2>1. الحسابات</h2>
 <ul>
@@ -37,7 +37,7 @@
     <li>استخدام Internest <strong>مجاني للشركات</strong>: لا توجد باقات أو اشتراكات أو مدفوعات للشركات.</li>
     <li>بعد أن يتحقق فريقنا من الشركة: نشر فرصة واحدة شهرياً (بعد مراجعة الفرصة)، البحث الكامل في قاعدة المواهب، دعوة المرشحين للتقديم، التقارير الكاملة للمتقدمين، ومهام الفرز.</li>
     <li>قبل التحقق تظهر للشركة أعداد المرشحين المتحقَّق منهم فقط.</li>
-    <li>المدفوعات التي تمت قبل إيقاف مدفوعات الشركات تخضع لـ<a href="{% url 'refund_policy' %}">سياسة الاسترجاع</a>.</li>
+    <li>المدفوعات التي تمت قبل إيقاف مدفوعات الشركات تخضع لـ<a href="{% public_url 'refund_policy' %}">سياسة الاسترجاع</a>.</li>
 </ul>
 
 <h2>5. المحتوى والملكية الفكرية</h2>
@@ -57,7 +57,7 @@
 {% block en %}
 <h1>Terms &amp; Conditions</h1>
 <p class="lg-updated">Last updated: {{ updated|date:"F j, Y" }}</p>
-<p>These terms govern your use of Internest, an Egyptian platform based in Cairo that connects students with startups and universities through verified skills and real work. By creating an account or using the platform you accept these terms, our <a href="{% url 'privacy' %}">Privacy Policy</a> and our <a href="{% url 'refund_policy' %}">Refund &amp; Cancellation Policy</a>.</p>
+<p>These terms govern your use of Internest, an Egyptian platform based in Cairo that connects students with startups and universities through verified skills and real work. By creating an account or using the platform you accept these terms, our <a href="{% public_url 'privacy' %}">Privacy Policy</a> and our <a href="{% public_url 'refund_policy' %}">Refund &amp; Cancellation Policy</a>.</p>
 
 <h2>1. Accounts</h2>
 <ul>
@@ -88,7 +88,7 @@
     <li>Internest is <strong>free for companies</strong>: there are no plans, subscriptions or payments for companies.</li>
     <li>Once our team verifies a company: one opportunity post per month (published after review), full Talent Pool search, invitations to apply, full reports on applicants, and screening tasks.</li>
     <li>Before verification, a company sees verified candidate numbers only.</li>
-    <li>Payments made before company payments were discontinued follow our <a href="{% url 'refund_policy' %}">Refund Policy</a>.</li>
+    <li>Payments made before company payments were discontinued follow our <a href="{% public_url 'refund_policy' %}">Refund Policy</a>.</li>
 </ul>
 
 <h2>5. Content and intellectual property</h2>

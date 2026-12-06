@@ -1,5 +1,5 @@
 {% extends 'internship/base.html' %}
-{% load static i18n asset_tags %}
+{% load static i18n asset_tags lang_urls %}
 
 {% block title %}Internest — {% trans "Internships and verified skills for students in Egypt" %}{% endblock %}
 {% block body_class %}lp{% endblock %}
@@ -37,31 +37,6 @@
                 <li><i class="bi bi-clock-history" aria-hidden="true"></i> {% trans "Part-time roles" %}</li>
             </ul>
         </div>
-
-        <figure class="lp-proof" aria-labelledby="lp-proof-caption">
-            <div class="lp-card">
-                <div class="lp-proof__who" aria-hidden="true">
-                    <span class="lp-proof__avatar">S</span>
-                    <span><span class="lp-proof__name">{% trans "Sara, Finance student" %}</span>
-                        <span class="lp-proof__meta">{% trans "Faculty of Commerce · 3rd year" %}</span></span>
-                    <span class="lp-proof__badge"><i class="bi bi-patch-check-fill"></i> {% trans "Verified" %}</span>
-                </div>
-                <div class="lp-skill" aria-hidden="true">
-                    <span class="lp-skill__name"><i class="bi bi-shield-check"></i> {% trans "Financial analysis" %}</span>
-                    <span class="lp-skill__state">{% trans "Passed a timed test" %}</span>
-                </div>
-                <div class="lp-skill" aria-hidden="true">
-                    <span class="lp-skill__name"><i class="bi bi-shield-check"></i> Excel</span>
-                    <span class="lp-skill__state">{% trans "Passed a timed test" %}</span>
-                </div>
-                <div class="lp-skill" aria-hidden="true">
-                    <span class="lp-skill__name"><i class="bi bi-briefcase"></i> {% trans "Budget dashboard" %}</span>
-                    <span class="lp-skill__state">{% trans "Completed with a startup" %}</span>
-                </div>
-                <figcaption class="lp-proof__note" id="lp-proof-caption">{% trans "An example of a verified profile. Each skill shows how it was proven." %}</figcaption>
-            </div>
-            <div class="lp-proof__chip" aria-hidden="true"><i class="bi bi-send-check"></i> {% trans "Applied with a verified profile" %}</div>
-        </figure>
     </div>
 </section>
 
@@ -198,7 +173,7 @@
                     <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {% trans "Guaranteed training opportunities through our startup network" %}</li>
                     <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {% trans "A dedicated partnership manager, from pilot to annual contract" %}</li>
                 </ul>
-                <a href="{% url 'university_landing' %}" class="btn btn--lp-ghost btn--lg" data-university-cta>{% trans "Become a partner university" %}</a>
+                <a href="{% public_url 'university_landing' %}" class="btn btn--lp-ghost btn--lg" data-university-cta>{% trans "Become a partner university" %}</a>
             </article>
         </div>
     </div>
@@ -232,7 +207,7 @@
                 <p>{% trans "Completed work comes with an experience letter that carries its own public verification link." %}</p>
             </div>
         </div>
-        <p class="lp-trust__more"><a href="{% url 'trust' %}">{% trans "How verification works" %}</a></p>
+        <p class="lp-trust__more"><a href="{% public_url 'trust' %}">{% trans "How verification works" %}</a></p>
     </div>
 </section>
 

@@ -94,18 +94,29 @@ def canonical_path(request) -> str:
 
 
 class EnglishPathMiddleware:
-    """/en/... public pages are always English, whatever the language cookie says. Runs after LocaleMiddleware."""
+    """/en/... public pages are always English, whatever the language cookie says. Runs after LocaleMiddleware.
+
+    Opening an /en/ page also remembers English (the same cookie the language switch sets), so the pages that have no
+    /en/ twin (sign-up, login, opportunities) keep showing English to a visitor who arrived on the English site."""
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.path_info.startswith(EN_PREFIX):
-            from django.utils import translation
+        if not request.path_info.startswith(EN_PREFIX):
+            return self.get_response(request)
+        from django.conf import settings
+        from django.utils import translation
 
-            translation.activate("en")
-            request.LANGUAGE_CODE = "en"
-        return self.get_response(request)
+        translation.activate("en")
+        request.LANGUAGE_CODE = "en"
+        response = self.get_response(request)
+        if response.status_code == 200 and request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME) != "en":
+            response.set_cookie(settings.LANGUAGE_COOKIE_NAME, "en", max_age=settings.LANGUAGE_COOKIE_AGE,
+                                path=settings.LANGUAGE_COOKIE_PATH, domain=settings.LANGUAGE_COOKIE_DOMAIN,
+                                secure=settings.LANGUAGE_COOKIE_SECURE, httponly=settings.LANGUAGE_COOKIE_HTTPONLY,
+                                samesite=settings.LANGUAGE_COOKIE_SAMESITE)
+        return response
 
 
 def ld_json(data) -> str:

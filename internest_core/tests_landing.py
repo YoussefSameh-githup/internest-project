@@ -58,9 +58,15 @@ class LandingIdentityTests(TestCase):
         for name in ("og-image.png", "favicon-32.png", "apple-touch-icon.png", "icon-192.png", "internest-mark.svg"):
             self.assertTrue(finders.find(f"img/brand/{name}"), name)
 
+    def test_no_sample_student_profile_in_the_hero(self):  # removed at the owner's request (2026-12-06)
+        self.assertNotIn("Sara, Finance student", self.html)
+        self.assertNotIn("lp-proof", self.html)
+
     def test_every_call_to_action_resolves(self):
-        for name in ("login_or_signup", "startup_register", "university_landing", "list", "trust"):
+        for name in ("login_or_signup", "startup_register", "list"):
             self.assertIn(f'href="{reverse(name)}"', self.html, name)
+        for name in ("university_landing", "trust"):  # bilingual pages: the English page links their English twins
+            self.assertIn(f'href="{reverse(name + "_en")}"', self.html, name)
         for anchor in ("features", "how-it-works", "startups", "universities"):
             self.assertIn(f'id="{anchor}"', self.html)
 
