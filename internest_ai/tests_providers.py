@@ -82,7 +82,7 @@ class AdapterTests(TestCase):
     def test_openrouter_defaults_to_a_free_model(self):
         _FakeHTTP(self, lambda r: httpx.Response(200, json=_completion()))
         router_provider = _only("openrouter")
-        self.assertTrue(router_provider.model.endswith(":free"))
+        self.assertEqual(router_provider.model, "openrouter/free")  # OpenRouter's router over its free models
         self.assertTrue(router_provider.free)
 
     @override_settings(OPENROUTER_API_KEY="or-key", OPENROUTER_MODEL="openai/gpt-4o")

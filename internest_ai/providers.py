@@ -28,7 +28,10 @@ logger = logging.getLogger(__name__)
 
 LOCAL, EXTERNAL = "local", "external"
 GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
-OPENROUTER_DEFAULT_MODEL = "meta-llama/llama-3.3-70b-instruct:free"
+# "openrouter/free" = OpenRouter picks an available free model per request, so one free model being removed or
+# rate-limited upstream does not break the chain (meta-llama/llama-3.3-70b-instruct:free was removed by 2026-12).
+OPENROUTER_DEFAULT_MODEL = "openrouter/free"
+OPENROUTER_FREE_ROUTER = "openrouter/free"
 CLOUDFLARE_DEFAULT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 LOCAL_DEFAULT_MODEL = "qwen2.5:7b-instruct"
 # Tasks a student waits on in real time: Gemini gets reasoning_effort="low" instead of open-ended thinking, which
@@ -173,7 +176,7 @@ def env_providers() -> list[OpenAICompatibleProvider]:
         model = getattr(s, "OPENROUTER_MODEL", "") or OPENROUTER_DEFAULT_MODEL
         out.append(OpenAICompatibleProvider(
             key="openrouter", label="OPENROUTER_API_KEY", base_url=s.OPENROUTER_BASE_URL, api_key=s.OPENROUTER_API_KEY,
-            model=model, free=model.endswith(":free"), json=False))  # JSON mode depends on the routed model
+            model=model, free=model.endswith(":free") or model == OPENROUTER_FREE_ROUTER, json=False))  # JSON mode depends on the routed model
     if getattr(s, "CLOUDFLARE_ACCOUNT_ID", "") and getattr(s, "CLOUDFLARE_API_TOKEN", ""):
         out.append(OpenAICompatibleProvider(
             key="cloudflare_ai", label="CLOUDFLARE_API_TOKEN", api_key=s.CLOUDFLARE_API_TOKEN,
