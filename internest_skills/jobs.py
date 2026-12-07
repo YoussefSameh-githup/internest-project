@@ -18,6 +18,17 @@ def skill_challenge_start_job(user_id, student_skill_id):
     return challenge_outcome(StudentProfile.objects.get(user_id=user_id), student_skill_id)
 
 
+@register("certificate_review_alert")
+def certificate_review_alert_job(user_id, cert_id):
+    """E-mail the team that a certificate is waiting (certificates.send_review_alert); SMTP errors retry the job."""
+    from .certificates import send_review_alert
+
+    try:
+        return 200, {"sent": send_review_alert(cert_id)}
+    except OSError as exc:  # smtplib.SMTPException and socket errors: transient, retried with backoff
+        raise RetryTask(f"certificate e-mail: {type(exc).__name__}") from exc
+
+
 @register("cv_analysis")
 def cv_analysis_job(user_id, analysis_id, text):
     from . import cv_analysis

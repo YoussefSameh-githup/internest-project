@@ -19,6 +19,9 @@ QUIZ_LENGTH = 10  # questions per challenge (Skill.challenge_length defaults to 
 MIN_ITEMS_TO_START = 3
 GENERATE_BATCH = QUIZ_LENGTH
 MAX_TOKENS = 6000  # room for 10 items with code snippets; Gemini 2.5 thinking tokens also count here
+# Per provider. The student waits on this call (the start button spins), so a stuck provider fails over to the next
+# one after 30 s instead of 60 s; Gemini thinking is capped for this task (providers.FAST_REASONING_TASKS).
+GENERATION_TIMEOUT = 30
 
 TECHNICAL_DISCIPLINES = {Discipline.COMPUTING, Discipline.ENGINEERING}
 TECHNICAL_HINTS = ("python", "sql", "java", "javascript", "c++", "c#", "security", "cyber", "network", "data", "cloud",
@@ -150,9 +153,10 @@ def request_raw_items(skill, count=GENERATE_BATCH, avoid=(), chat=None, user=Non
     # Never cached: every attempt (and every student) must get fresh questions.
     with api_feature("Question Generation"), no_ai_cache():
         if chat is not None:
-            data = chat(system, prompt, max_tokens=MAX_TOKENS, timeout=60, validate=validate_quiz_reply)
+            data = chat(system, prompt, max_tokens=MAX_TOKENS, timeout=GENERATION_TIMEOUT, validate=validate_quiz_reply)
         else:
-            data = engine.run(GENERATION_TASK, system=system, prompt=prompt, user=user, max_tokens=MAX_TOKENS, timeout=60,
+            data = engine.run(GENERATION_TASK, system=system, prompt=prompt, user=user, max_tokens=MAX_TOKENS,
+                              timeout=GENERATION_TIMEOUT,
                               validate=validate_quiz_reply, cache=False, log=llm.logger)
     return data["q"]
 
@@ -163,11 +167,16 @@ def generate_items(skill, count=GENERATE_BATCH, avoid=(), user=None) -> list[Cha
     `avoid` = ChallengeItems the student already saw: their topics and openings go into the prompt, and any
     returned question matching one of them (by fingerprint) is dropped, so a retake never repeats a question.
     New questions enter the bank unreviewed; verify_items re-solves them with a second model.
+    The model call runs OUTSIDE any transaction; only the save is atomic (half-saved questions roll back).
     """
     avoid = list(avoid)
-    avoid_prints = {fingerprint(i.prompt, i.code_snippet) for i in avoid}
     raw_items = request_raw_items(skill, count, avoid, user=user)
+    with transaction.atomic():
+        return save_items(skill, raw_items, count, {fingerprint(i.prompt, i.code_snippet) for i in avoid})
 
+
+def save_items(skill, raw_items, count, avoid_prints=frozenset()) -> list[ChallengeItem]:
+    """The model's raw 'q' list → up to `count` saved ChallengeItems (repeats of `avoid_prints` and invalid ones skipped)."""
     existing = {i.prompt: i for i in skill.items.filter(is_active=True)}
     items = []
     for raw in raw_items:  # read past dropped repeats/invalid items until we have `count` usable ones
@@ -201,9 +210,8 @@ def live_quiz_item_ids(skill, exclude_ids=(), user=None) -> list[int]:
     exclude_ids = set(exclude_ids)
     avoid = list(ChallengeItem.objects.filter(id__in=exclude_ids).select_related("sub_skill").order_by("id"))
     try:
-        with transaction.atomic():  # savepoint: half-saved questions are rolled back on failure
-            generated = generate_items(skill, count=skill.challenge_length, avoid=avoid, user=user)
-            items = [i for i in generated if i.id not in exclude_ids]
+        generated = generate_items(skill, count=skill.challenge_length, avoid=avoid, user=user)
+        items = [i for i in generated if i.id not in exclude_ids]
     except LLM_ERRORS as exc:
         raise QuizGenerationError(str(exc)) from exc
     if len(items) < MIN_ITEMS_TO_START:

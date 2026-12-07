@@ -31,6 +31,9 @@ GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
 OPENROUTER_DEFAULT_MODEL = "meta-llama/llama-3.3-70b-instruct:free"
 CLOUDFLARE_DEFAULT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 LOCAL_DEFAULT_MODEL = "qwen2.5:7b-instruct"
+# Tasks a student waits on in real time: Gemini gets reasoning_effort="low" instead of open-ended thinking, which
+# made "Start quiz" take up to a minute (the second-model answer-key check still re-solves every question).
+FAST_REASONING_TASKS = frozenset({"question_generation"})
 
 
 def _legacy():
@@ -99,6 +102,8 @@ class OpenAICompatibleProvider(BaseProvider):
             # Gemini 2.5 "thinking" tokens count against max_tokens and used to cut the JSON short; leave headroom.
             max_tokens += llm.GEMINI_THINKING_HEADROOM
         kwargs = {"model": self.model, "max_tokens": max_tokens, "temperature": 0, "messages": messages}
+        if task in FAST_REASONING_TASKS and "googleapis.com" in self.base_url:
+            kwargs["reasoning_effort"] = "low"  # a student is waiting: cap Gemini's hidden thinking (~1k tokens)
         if json_mode and self.json:
             kwargs["response_format"] = {"type": "json_object"}
         started = time.perf_counter()

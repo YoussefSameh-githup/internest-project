@@ -9,6 +9,7 @@
 .mf { padding: 32px 0 64px; background: radial-gradient(800px 320px at 85% -10%, #ebe5ff, transparent 70%), #f8fafc; }
 .mf-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
 .mf-head .mf-title { margin: 0 0 4px; font-size: clamp(1.5rem, 3vw, 2rem); }
+#mf-certs-title { scroll-margin-top: 96px; } /* landing spot of the CV tip "Courses or certificates" */
 .mf-head p { margin: 0; color: #64748b; }
 .mf-head select { min-width: 200px; max-width: 100%; height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid #cbd5e1; font: inherit; background: #fff; }
 .mf-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 18px; }
@@ -97,7 +98,7 @@
                             <h3>{{ g.skill.name }}</h3>
                             <span class="mf-demand"><i class="bi bi-graph-up-arrow"></i> {% blocktrans with n=g.demand %}Open opportunities requiring it: {{ n }}{% endblocktrans %}</span>
                             <div class="mf-actions">
-                                <form method="post" action="{% url 'skills_challenge_start_for_skill' g.skill.pk %}" data-async-task data-async-busy="{% trans 'Preparing your questions…' %}">{% csrf_token %}
+                                <form method="post" action="{% url 'skills_challenge_start_for_skill' g.skill.pk %}" data-async-task data-async-busy="{% trans 'Preparing your questions…' %}" data-async-timeout="{% trans 'Your questions are taking longer than usual. Press Start again in a minute: they will be ready.' %}">{% csrf_token %}
                                     <button type="submit" class="mf-btn mf-btn--primary"><i class="bi bi-stopwatch"></i> {% trans "Take a skill test" %}</button>
                                 </form>
                                 <button type="button" class="mf-btn" data-cert-skill="{{ g.skill.pk }}"><i class="bi bi-award"></i> {% trans "Add a certificate" %}</button>

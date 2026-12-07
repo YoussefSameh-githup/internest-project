@@ -400,7 +400,37 @@ def parse(text: str, skill_list, today=None, local=None) -> dict:
     return facts
 
 
+# Where each tip is fixed: the CV builder step (0 personal · 1 education · 2 experience · 3 projects · 4 skills) and
+# field the student lands on, or the certificates card on Market fit (verified certificates live there).
+_PERSONAL, _EDUCATION, _EXPERIENCE, _PROJECTS, _SKILLS = (f"?step={n}" for n in range(5))
+FIX_TARGETS = {
+    "email": ("cv_builder", _PERSONAL + "&focus=cv-email"),
+    "phone": ("cv_builder", _PERSONAL + "&focus=cv-phone"),
+    "links": ("cv_builder", _PERSONAL + "&focus=cv-linkedin"),
+    "summary": ("cv_builder", _PERSONAL + "&focus=cv-summary"),
+    "education": ("cv_builder", _EDUCATION),
+    "education_dates": ("cv_builder", _EDUCATION),
+    "experience": ("cv_builder", _EXPERIENCE),
+    "experience_dates": ("cv_builder", _EXPERIENCE),
+    "quantified": ("cv_builder", _EXPERIENCE),
+    "too_short": ("cv_builder", _EXPERIENCE),
+    "projects": ("cv_builder", _PROJECTS),
+    "skills_section": ("cv_builder", _SKILLS + "&focus=cv-skill"),
+    "few_skills": ("cv_builder", _SKILLS + "&focus=cv-skill"),
+    "languages": ("cv_builder", _SKILLS + "&focus=cv-skill"),
+    "certifications": ("student_dashboard", "#mf-certs-title"),
+    "too_long": ("cv_builder", ""),
+}
+
+
+def fix_url(code: str) -> str:
+    from django.urls import reverse
+
+    name, suffix = FIX_TARGETS.get(code, ("cv_builder", ""))
+    return reverse(name) + suffix
+
+
 def describe(facts: dict) -> list[dict]:
-    """[{code, label, suggestion}] for the missing information, in the active language."""
-    return [{"code": code, "label": str(MISSING[code]), "suggestion": str(SUGGESTIONS[code])}
+    """[{code, label, suggestion, fix_url}] for the missing information, in the active language."""
+    return [{"code": code, "label": str(MISSING[code]), "suggestion": str(SUGGESTIONS[code]), "fix_url": fix_url(code)}
             for code in facts.get("missing", []) if code in MISSING]

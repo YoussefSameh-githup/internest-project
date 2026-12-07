@@ -11375,3 +11375,15 @@ msgid ""
 msgstr ""
 "مفيش فرص متاحة نقارن بيها لسه. كمّل توثيق مهاراتك، وجاهزيتك هتظهر هنا أول ما"
 " الفرص تفتح."
+
+msgid ""
+"Your questions are taking longer than usual. Press Start again in a minute: "
+"they will be ready."
+msgstr ""
+"أسئلتك بتاخد وقت أطول من المعتاد. اضغط ابدأ تاني بعد دقيقة وهتلاقيها جاهزة."
+
+msgid "Fix it: %(what)s"
+msgstr "عدّلها: %(what)s"
+
+msgid "Fix it"
+msgstr "عدّلها"

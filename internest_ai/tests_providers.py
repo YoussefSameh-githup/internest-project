@@ -105,6 +105,22 @@ class AdapterTests(TestCase):
         incident = APIIncident.objects.get()
         self.assertEqual((incident.provider.key, incident.provider.registered, incident.http_status), ("groq", True, 500))
 
+    @override_settings(GEMINI_API_KEY="g", GOOGLE_BASE_URL="https://generativelanguage.googleapis.com/v1beta/openai/", GEMINI_MODEL="")
+    def test_quiz_generation_caps_gemini_thinking_but_other_tasks_do_not(self):
+        """A student waits on "Start quiz": open-ended Gemini thinking made it take up to a minute."""
+        http = _FakeHTTP(self, lambda r: httpx.Response(200, json=_completion()))
+        gemini = _only("gemini")
+        gemini.chat(build_messages("s", "u"), timeout=5, max_retries=0, task="question_generation")
+        self.assertEqual(http.body["reasoning_effort"], "low")
+        gemini.chat(build_messages("s", "u"), timeout=5, max_retries=0, task="cv_analysis")
+        self.assertNotIn("reasoning_effort", http.body)
+
+    @override_settings(GROQ_API_KEY="gsk-test-key", GROQ_MODEL="")
+    def test_reasoning_effort_is_only_sent_to_gemini(self):
+        http = _FakeHTTP(self, lambda r: httpx.Response(200, json=_completion()))
+        _only("groq").chat(build_messages("s", "u"), timeout=5, max_retries=0, task="question_generation")
+        self.assertNotIn("reasoning_effort", http.body)
+
     def test_secrets_never_appear_in_the_repr(self):
         p = providers.OpenAICompatibleProvider(key="groq", label="GROQ_API_KEY", model="m", base_url="https://x", api_key="gsk-secret-123")
         self.assertNotIn("gsk-secret-123", repr(p))

@@ -745,6 +745,17 @@ class AICallsOutsideTransactionsTests(TransactionTestCase):
             cv_analysis.analyze_cv("Zeta Lang Alpha developer", [self.python, self.django])
         self.assertEqual(depths, [0])
 
+    def test_quiz_generation_model_call(self):
+        """The 10-question generation (the slow part of "Start quiz") runs outside any transaction; only the save is atomic."""
+        from internest_skills import quizgen
+        raw = [{"s": "Basics", "d": "e", "t": f"T{i}", "p": f"Zeta question number {i} about loops?", "k": "",
+                "c": ["A", "B", "C", "D"], "a": 0} for i in range(4)]
+        fake, depths = self._outside(raw)
+        with mock.patch.object(quizgen, "llm_enabled", return_value=True),                 mock.patch.object(quizgen, "request_raw_items", side_effect=fake):
+            ids = quizgen.live_quiz_item_ids(self.python)
+        self.assertEqual(depths, [0])
+        self.assertEqual(len(ids), 4)
+
     def test_skill_relation_model_call(self):
         from internest_skills import llm, semantic
         fake, depths = self._outside({"r": [{"n": "Zeta Lang Alpha", "w": 0.8}]})

@@ -489,6 +489,19 @@ button.is-busy { opacity: .7; pointer-events: none; }
   fill();
   go(0);
 
+  // Deep link from the CV-analysis tips ("+"): ?step=<0-4>&focus=<field id> opens that step and puts the cursor there
+  // (no field given: the step's first field, or its "Add …" button when the step is still empty).
+  (function () {
+    var params = new URLSearchParams(window.location.search), step = parseInt(params.get("step"), 10);
+    if (isNaN(step)) return;
+    go(step);
+    var id = params.get("focus") || "";
+    var target = (/^cv-[a-z]+$/.test(id) && document.getElementById(id)) || steps[current].querySelector("input, textarea, [data-add]");
+    if (!target) return;
+    target.scrollIntoView({block: "center"});
+    target.focus({preventScroll: true});
+  })();
+
   // ---------- Voice-to-CV (MediaRecorder) ----------
   var voice = document.querySelector("[data-voice]");
   var startBtn = voice.querySelector("[data-rec-start]");
