@@ -59,7 +59,15 @@ class StudentHubTests(Base):
     def test_market_fit_lives_in_the_hub_tabs_not_the_profile_card(self):
         card, _ = self._split(self._page())
         self.assertNotIn(reverse("student_dashboard"), card)
-        self.assertContains(self.client.get(reverse("course_list")), f'href="{reverse("student_dashboard")}" class="sh-tab"')
+        self.assertContains(self.client.get(reverse("course_list")), f'href="{reverse("student_dashboard")}" class="sh-tab ')
+
+    def test_market_fit_keeps_the_hub_header_and_tabs(self):
+        page = self.client.get(reverse("student_dashboard"))
+        self.assertContains(page, 'class="sh-hero"', count=1)
+        self.assertContains(page, f'href="{reverse("student_dashboard")}" class="sh-tab is-active" aria-current="page"')
+        for name in ("my_applications", "task_list", "course_list", "career_paths", "interview_practice"):
+            self.assertContains(page, f'href="{reverse(name)}" class="sh-tab "')
+        self.assertContains(page, "<h1", count=1)  # the hub title; the market-fit heading is an h2
 
     def test_tabs(self):
         page = self._page(tab="skills")

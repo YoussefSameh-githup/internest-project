@@ -252,6 +252,7 @@ def student_dashboard(request):
         "certificate_form": CertificateForm(),
         "certificates": SkillCertificate.objects.filter(student=request.student).select_related("skill")[:10],
         "page": "market_fit",
+        "hub_tab": "market",  # keeps the student-hub header and tab bar on this page, like the other hub tabs
     })
     return render(request, "skills/market_fit.html", context)
 
