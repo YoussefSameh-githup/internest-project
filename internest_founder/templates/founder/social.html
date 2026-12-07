@@ -1,0 +1,42 @@
+{% extends "founder/base.html" %}{% load i18n %}
+{% block title %}{% trans "Social inbox" %}{% endblock %}
+{% block content %}
+<div class="fc-head"><div><h1>{% trans "Social inbox" %}</h1><p class="fc-sub">{% trans "Facebook and Instagram comments and messages in one queue. The AI drafts a reply from verified facts only; nothing is posted until you approve it, unless you switch on auto-answers for low-risk questions." %}</p></div>
+<div class="fc-actions">{% if not prefs.paused %}<form method="post" data-confirm="{% trans 'Pause every reply now?' %}">{% csrf_token %}<input type="hidden" name="op" value="stop"><button class="fc-btn" type="submit"><i class="bi bi-stop-circle"></i>{% trans "Emergency stop" %}</button></form>{% endif %}</div></div>
+<div class="fc-cols">
+<section class="fc-card"><h2>{% trans "Controls" %}</h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="op" value="settings">
+<dl class="fc-dl">
+    <dt>{% trans "Sending" %}</dt><dd><label><input type="checkbox" name="paused" value="1" {% if prefs.paused %}checked{% endif %}> {% trans "Paused (nothing is posted)" %}</label></dd>
+    <dt>{% trans "Mode" %}</dt><dd><select name="mode">{% for code, label in modes %}<option value="{{ code }}" {% if prefs.mode == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></dd>
+    <dt>{% trans "Auto-answer on" %}</dt><dd><label><input type="checkbox" name="auto_facebook" value="1" {% if prefs.auto_facebook %}checked{% endif %}> Facebook</label> <label><input type="checkbox" name="auto_instagram" value="1" {% if prefs.auto_instagram %}checked{% endif %}> Instagram</label></dd>
+</dl>
+<button class="fc-btn" type="submit">{% trans "Save" %}</button></form>
+<p class="fc-note">{% trans "Auto-answers only run in mode C, while not paused, on the platforms ticked, and only for low-risk questions (what Internest is, how to join, cost, CV help, skill tests). Complaints, account, payment, partnership, personal-data questions, links and anything negative always wait for you." %}</p>
+</section>
+<section class="fc-card"><h2>{% trans "Connection" %}</h2><dl class="fc-dl">
+    <dt>{% trans "Meta webhook" %}</dt><dd>{% if webhook_on %}<span class="fc-pill is-healthy">{% trans "Configured" %}</span>{% else %}<span class="fc-pill is-unknown">{% trans "Not connected" %}</span> META_APP_SECRET, META_VERIFY_TOKEN{% endif %}</dd>
+    <dt>Facebook Page</dt><dd>{% if fb_ready %}{% trans "set (never shown)" %}{% else %}{% trans "missing" %} (META_PAGE_TOKEN){% endif %}</dd>
+    <dt>Instagram</dt><dd>{% if ig_ready %}{% trans "set (never shown)" %}{% else %}{% trans "missing" %} (META_IG_TOKEN){% endif %}</dd>
+    <dt>TikTok</dt><dd>{% trans "No comment or message API: answer in the app." %}</dd>
+</dl></section></div>
+<nav class="fc-seg" aria-label="{% trans 'Filter by status' %}"><a href="?" {% if not status and not human %}aria-current="true"{% endif %}>{% trans "All" %}</a><a href="?human=1" {% if human %}aria-current="true"{% endif %}>{% trans "Needs you" %}</a>{% for code, label, n in tabs %}<a href="?status={{ code }}" {% if status == code %}aria-current="true"{% endif %}>{{ label }} ({{ n }})</a>{% endfor %}</nav>
+<div class="fc-table-wrap"><table class="fc-table">
+<thead><tr><th scope="col">{% trans "Received" %}</th><th scope="col">{% trans "From" %}</th><th scope="col">{% trans "Message" %}</th><th scope="col">{% trans "Reply" %}</th></tr></thead>
+<tbody>{% for r in page %}<tr>
+<td>{{ r.received_at|date:"Y-m-d H:i" }}<br>{{ r.get_platform_display }} · {{ r.get_kind_display }}<br><span class="fc-pill {% if r.needs_human %}is-degraded{% else %}is-healthy{% endif %}">{{ r.get_status_display }}</span></td>
+<td>{{ r.author }}<br>{{ r.intent }} {{ r.sentiment }}{% if r.spam %} · {% trans "spam" %}{% endif %}</td>
+<td>{{ r.text|linebreaksbr }}{% if r.reason %}<p class="fc-note">{{ r.reason }}</p>{% endif %}{% if r.error %}<p class="fc-note">{{ r.error }}</p>{% endif %}</td>
+<td>{% if r.status == 'sent' %}{{ r.sent_text|linebreaksbr }}{% if r.auto_sent %} <span class="fc-pill is-unknown">{% trans "auto" %}</span>{% endif %}
+{% elif r.status == 'rejected' or r.status == 'ignored' %}—
+{% else %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ r.pk }}">
+<label class="visually-hidden" for="t{{ r.pk }}">{% trans "Reply" %}</label><textarea id="t{{ r.pk }}" name="text" rows="3" maxlength="800">{{ r.draft }}</textarea>
+<div class="fc-actions"><button class="fc-btn is-small" name="op" value="send" type="submit" {% if prefs.paused or prefs.mode == 'draft' or r.platform == 'tiktok' %}disabled{% endif %}>{% trans "Approve and send" %}</button>
+<button class="fc-btn is-small" name="op" value="save" type="submit">{% trans "Save draft" %}</button>
+<button class="fc-btn is-small" name="op" value="manual" type="submit">{% trans "I replied in the app" %}</button>
+<button class="fc-btn is-small" name="op" value="reject" type="submit">{% trans "Reject" %}</button>
+<button class="fc-btn is-small" name="op" value="ignore" type="submit">{% trans "Ignore" %}</button></div></form>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="4">{% trans "Nothing in the inbox yet." as e %}{% include "founder/_empty.html" with icon="chat-dots" text=e %}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "founder/_pager.html" %}
+{% endblock %}

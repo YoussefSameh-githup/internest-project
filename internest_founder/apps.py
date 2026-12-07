@@ -9,3 +9,6 @@ class InternestFounderConfig(AppConfig):
     def ready(self):
         from . import signals  # noqa: F401  (business events → notifications + n8n outbox)
         from . import jobs  # noqa: F401  (webhook delivery job on the existing async queue)
+        from . import social
+
+        social.register_ai_task()

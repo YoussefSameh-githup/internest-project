@@ -31,6 +31,7 @@
             {% url 'founder:system' as u %}<a href="{{ u }}" {% if section == 'system' %}aria-current="page"{% endif %}><i class="bi bi-activity"></i>{% trans "System health" %}</a>
             {% url 'founder:performance' as u %}<a href="{{ u }}" {% if section == 'performance' %}aria-current="page"{% endif %}><i class="bi bi-speedometer2"></i>{% trans "Performance" %}</a>
             {% url 'founder:automations' as u %}<a href="{{ u }}" {% if section == 'automations' %}aria-current="page"{% endif %}><i class="bi bi-diagram-3"></i>{% trans "Automations" %}</a>
+            {% url 'founder:social' as u %}<a href="{{ u }}" {% if section == 'social' %}aria-current="page"{% endif %}><i class="bi bi-chat-dots"></i>{% trans "Social inbox" %}</a>
             {% url 'founder:security' as u %}<a href="{{ u }}" {% if section == 'security' %}aria-current="page"{% endif %}><i class="bi bi-shield-lock"></i>{% trans "Security" %}</a>
             {% url 'founder:settings' as u %}<a href="{{ u }}" {% if section == 'settings' %}aria-current="page"{% endif %}><i class="bi bi-sliders"></i>{% trans "Settings" %}</a>
             <a href="{% url 'admin:index' %}"><i class="bi bi-box-arrow-up-right"></i>{% trans "Django admin" %}</a>

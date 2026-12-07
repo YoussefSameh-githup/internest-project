@@ -11387,3 +11387,143 @@ msgstr "عدّلها: %(what)s"
 
 msgid "Fix it"
 msgstr "عدّلها"
+
+msgid "Social inbox settings"
+msgstr "إعدادات صندوق السوشيال"
+
+msgid "Social interaction"
+msgstr "رسالة سوشيال"
+
+msgid "Social interactions"
+msgstr "رسائل السوشيال"
+
+msgid "A: draft only"
+msgstr "أ: مسودات بس"
+
+msgid "B: approve before sending"
+msgstr "ب: موافقة قبل الإرسال"
+
+msgid "C: auto-answer low-risk FAQs"
+msgstr "ج: رد تلقائي على الأسئلة البسيطة"
+
+msgid "Emergency stop: nothing is ever sent while this is on."
+msgstr "إيقاف طوارئ: مفيش أي رد بيتبعت طول ما ده شغال."
+
+msgid "Mention"
+msgstr "منشن"
+
+msgid "Sent"
+msgstr "اتبعت"
+
+msgid "Send failed"
+msgstr "الإرسال فشل"
+
+msgid "Ignored"
+msgstr "متجاهَل"
+
+msgid "Comment or message id on the platform."
+msgstr "رقم الكومنت أو الرسالة على المنصة."
+
+msgid "Comment id or sender id the reply goes to."
+msgstr "رقم الكومنت أو الشخص اللي الرد رايحله."
+
+msgid "All sending is paused."
+msgstr "كل الإرسال اتوقف."
+
+msgid "Draft saved."
+msgstr "المسودة اتحفظت."
+
+msgid "Reply sent."
+msgstr "الرد اتبعت."
+
+msgid "Updated."
+msgstr "اتحدّث."
+
+msgid "The platform refused the reply. The error is saved on the item."
+msgstr "المنصة رفضت الرد. الخطأ متسجّل على الرسالة."
+
+msgid "Not sent: %(reason)s"
+msgstr "ما اتبعتش: %(reason)s"
+
+msgid "Social inbox"
+msgstr "صندوق السوشيال"
+
+msgid ""
+"Facebook and Instagram comments and messages in one queue. The AI drafts a "
+"reply from verified facts only; nothing is posted until you approve it, "
+"unless you switch on auto-answers for low-risk questions."
+msgstr ""
+"كومنتات ورسايل فيسبوك وإنستجرام في مكان واحد. الذكاء الاصطناعي بيكتب مسودة "
+"رد من معلومات متأكد منها بس، ومفيش حاجة بتتنشر غير لما توافق، إلا لو شغّلت "
+"الرد التلقائي على الأسئلة البسيطة."
+
+msgid "Pause every reply now?"
+msgstr "توقف كل الردود دلوقتي؟"
+
+msgid "Emergency stop"
+msgstr "إيقاف طوارئ"
+
+msgid "Controls"
+msgstr "التحكم"
+
+msgid "Sending"
+msgstr "الإرسال"
+
+msgid "Paused (nothing is posted)"
+msgstr "متوقف (مفيش حاجة بتتنشر)"
+
+msgid "Mode"
+msgstr "الوضع"
+
+msgid "Auto-answer on"
+msgstr "الرد التلقائي على"
+
+msgid ""
+"Auto-answers only run in mode C, while not paused, on the platforms ticked, "
+"and only for low-risk questions (what Internest is, how to join, cost, CV "
+"help, skill tests). Complaints, account, payment, partnership, personal-data"
+" questions, links and anything negative always wait for you."
+msgstr ""
+"الرد التلقائي بيشتغل بس في الوضع ج، والإرسال مش متوقف، وعلى المنصات المتعلّم"
+" عليها، وللأسئلة البسيطة بس (Internest إيه، إزاي أسجّل، التكلفة، مساعدة "
+"الـCV، اختبارات المهارات). الشكاوى والحساب والدفع والشراكات والبيانات "
+"الشخصية واللينكات وأي حاجة سلبية دايماً بتستناك."
+
+msgid "Meta webhook"
+msgstr "ويب هوك Meta"
+
+msgid "No comment or message API: answer in the app."
+msgstr "مفيش API للكومنتات أو الرسايل: رد من الأبلكيشن."
+
+msgid "Needs you"
+msgstr "محتاجاك"
+
+msgid "Received"
+msgstr "وصلت"
+
+msgid "From"
+msgstr "من"
+
+msgid "spam"
+msgstr "سبام"
+
+msgid "auto"
+msgstr "تلقائي"
+
+msgid "Approve and send"
+msgstr "وافق وابعت"
+
+msgid "Save draft"
+msgstr "احفظ المسودة"
+
+msgid "I replied in the app"
+msgstr "رديت من الأبلكيشن"
+
+msgid "Reject"
+msgstr "ارفض"
+
+msgid "Ignore"
+msgstr "تجاهل"
+
+msgid "Nothing in the inbox yet."
+msgstr "الصندوق لسه فاضي."

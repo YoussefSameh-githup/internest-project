@@ -381,3 +381,96 @@ def founder_settings(request):
         (_("Real-visitor Web Vitals"), perf.vitals_script_enabled()),
     ]
     return render(request, "founder/settings.html", _ctx(request, "settings", form=form, integrations=integrations))
+
+
+# ---------------------------------------------------------------- social inbox
+@founder_required
+def social_inbox(request):
+    from . import social, social_meta
+    from .models import SocialInteraction as SI, SocialSettings
+
+    prefs = SocialSettings.load()
+    if request.method == "POST":
+        op = request.POST.get("op")
+        if op == "settings":
+            before = (prefs.paused, prefs.mode, prefs.auto_facebook, prefs.auto_instagram)
+            prefs.paused = request.POST.get("paused") == "1"
+            mode = request.POST.get("mode")
+            prefs.mode = mode if mode in dict(SocialSettings.MODES) else SocialSettings.DRAFT
+            prefs.auto_facebook = request.POST.get("auto_facebook") == "1"
+            prefs.auto_instagram = request.POST.get("auto_instagram") == "1"
+            prefs.save()
+            audit(request, "social_settings", "social_settings", before=list(before),
+                  after=[prefs.paused, prefs.mode, prefs.auto_facebook, prefs.auto_instagram])
+            messages.success(request, _("Settings saved."))
+            return redirect("founder:social")
+        if op == "stop":
+            prefs.paused = True
+            prefs.save()
+            audit(request, "social_emergency_stop", "social_settings")
+            messages.success(request, _("All sending is paused."))
+            return redirect("founder:social")
+        row = get_object_or_404(SI, pk=request.POST.get("id"))
+        text = (request.POST.get("text") or "").strip()
+        if op == "save":
+            SI.objects.filter(pk=row.pk).update(draft=text[:social.MAX_REPLY + 200])
+            audit(request, "social_edit", f"social:{row.pk}")
+            messages.success(request, _("Draft saved."))
+        elif op == "send":
+            try:
+                social.send(row.pk, text, user=request.user)
+                audit(request, "social_send", f"social:{row.pk}")
+                messages.success(request, _("Reply sent."))
+            except social.SendBlocked as exc:
+                audit(request, "social_send", f"social:{row.pk}", ok=False, reason=str(exc))
+                messages.error(request, _("Not sent: %(reason)s") % {"reason": exc})
+            except Exception:
+                audit(request, "social_send", f"social:{row.pk}", ok=False, reason="platform error")
+                messages.error(request, _("The platform refused the reply. The error is saved on the item."))
+        elif op in ("reject", "ignore", "manual"):
+            status = {"reject": SI.REJECTED, "ignore": SI.IGNORED, "manual": SI.SENT}[op]
+            SI.objects.filter(pk=row.pk).exclude(status=SI.SENT).update(
+                status=status, handled_by=request.user, handled_at=timezone.now(),
+                sent_text=text if op == "manual" else "")
+            audit(request, f"social_{op}", f"social:{row.pk}")
+            messages.success(request, _("Updated."))
+        return redirect(request.get_full_path())
+
+    status, platform, human = request.GET.get("status", ""), request.GET.get("platform", ""), request.GET.get("human") == "1"
+    qs = SI.objects.select_related("handled_by")
+    if status in dict(SI.STATUSES):
+        qs = qs.filter(status=status)
+    if platform in dict(SI.PLATFORMS):
+        qs = qs.filter(platform=platform)
+    if human:
+        qs = qs.filter(needs_human=True)
+    counts = dict(SI.objects.values_list("status").annotate(n=Count("pk")).order_by())
+    tabs = [(code, label, counts.get(code, 0)) for code, label in SI.STATUSES]
+    return render(request, "founder/social.html", _ctx(
+        request, "social", page=_page(request, qs), prefs=prefs, modes=SocialSettings.MODES, tabs=tabs,
+        platforms=SI.PLATFORMS, status=status, platform=platform, human=human,
+        webhook_on=social_meta.webhook_enabled(),
+        fb_ready=bool(getattr(settings, "META_PAGE_TOKEN", "")), ig_ready=bool(getattr(settings, "META_IG_TOKEN", ""))))
+
+
+@csrf_exempt  # Meta calls this server-to-server; every POST is authenticated by its X-Hub-Signature-256 HMAC instead
+def social_meta_webhook(request):
+    from . import social, social_meta
+
+    if not social_meta.webhook_enabled():
+        return HttpResponse(status=404)
+    if request.method == "GET":
+        challenge = social_meta.verify_handshake(request.GET)
+        return HttpResponse(challenge, content_type="text/plain") if challenge is not None else HttpResponse(status=403)
+    if request.method != "POST":
+        return HttpResponse(status=405)
+    if len(request.body) > 256 * 1024 or not social_meta.signature_ok(request.body, request.headers.get("X-Hub-Signature-256", "")):
+        return HttpResponse(status=403)
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return HttpResponse(status=400)
+    for event in social_meta.parse(payload)[:100]:
+        social.ingest(event["platform"], event["kind"], event["external_id"], event["text"],
+                      reply_target=event["reply_target"], author=event["author"])
+    return HttpResponse("ok", content_type="text/plain")

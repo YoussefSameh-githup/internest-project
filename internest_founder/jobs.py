@@ -14,6 +14,14 @@ def founder_email_job(user_id, dedupe_key):
     return events.send_alert_email(dedupe_key)
 
 
+@register("social_classify")
+def social_classify_job(user_id, pk):
+    from . import social
+
+    row = social.classify(pk)
+    return 200, {"status": row.status, "needs_human": row.needs_human}
+
+
 @register("founder_probe")
 def founder_probe_job(user_id):
     from . import perf

@@ -553,7 +553,16 @@ INDEXNOW_API_KEY = env("INDEXNOW_API_KEY", default="")
 # variable of the same name), which must not turn every test event into an outbound webhook.
 N8N_WEBHOOK_URL = "" if TESTING else env("N8N_WEBHOOK_URL", default="")
 N8N_WEBHOOK_SECRET = env("N8N_WEBHOOK_SECRET", default="")    # HMAC-SHA256 key, >= 32 random characters
-FOUNDER_RUM_SAMPLE_RATE = env.float("FOUNDER_RUM_SAMPLE_RATE", default=0.1)  # share of anonymous public visits; 0 = off
+# Social inbox (/founder/social/): Meta Graph API for the Facebook Page + Instagram professional account. Empty = off.
+# Tests never talk to Meta. Sending stays paused until the founder switches it on in /founder/social/.
+META_APP_SECRET = "" if TESTING else env("META_APP_SECRET", default="")
+META_VERIFY_TOKEN = "" if TESTING else env("META_VERIFY_TOKEN", default="")
+META_PAGE_TOKEN = "" if TESTING else env("META_PAGE_TOKEN", default="")
+META_PAGE_ID = env("META_PAGE_ID", default="")
+META_IG_TOKEN = "" if TESTING else env("META_IG_TOKEN", default="")
+META_IG_USER_ID = env("META_IG_USER_ID", default="")
+META_GRAPH_VERSION = env("META_GRAPH_VERSION", default="v23.0")
+FOUNDER_RUM_SAMPLE_RATE =env.float("FOUNDER_RUM_SAMPLE_RATE", default=0.1)  # share of anonymous public visits; 0 = off
 SUPPORT_PHONE = env("SUPPORT_PHONE", default="01113999387")
 SUPPORT_EMAIL = env("SUPPORT_EMAIL", default="engineerthe973@gmail.com")
 

@@ -191,3 +191,13 @@ register(ProviderSpec(
     code_location="internest_core/observability.py: MonitoredTransport (started from settings.py when SENTRY_DSN is set)",
     dashboard_url="https://sentry.io/issues/",
 ))
+
+register(ProviderSpec(
+    key="meta_graph", name="Meta Graph API (Facebook + Instagram)", category="other",
+    role="Posts the replies the founder approves in /founder/social/ to Facebook Page and Instagram comments and messages",
+    impact="Approved replies fail and stay in the social inbox marked failed; incoming comments are still stored.",
+    degraded_behavior="The founder answers in the Facebook / Instagram app instead.",
+    env_var="META_PAGE_TOKEN", key_setting="META_PAGE_TOKEN",
+    code_location="internest_founder/social_meta.py: reply()",
+    dashboard_url="https://developers.facebook.com/apps/",
+))

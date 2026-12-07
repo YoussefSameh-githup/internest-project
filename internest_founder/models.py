@@ -123,3 +123,72 @@ class WebVitalDaily(models.Model):
     @property
     def samples(self):
         return self.good + self.needs_improvement + self.poor
+
+
+class SocialSettings(models.Model):
+    """One row (pk=1). The social inbox's safety switches (internest_founder/social.py). Defaults are the safest."""
+
+    DRAFT, APPROVAL, AUTO = "draft", "approval", "auto"
+    MODES = [(DRAFT, _("A: draft only")), (APPROVAL, _("B: approve before sending")), (AUTO, _("C: auto-answer low-risk FAQs"))]
+
+    paused = models.BooleanField(default=True, help_text=_("Emergency stop: nothing is ever sent while this is on."))
+    mode = models.CharField(max_length=10, choices=MODES, default=DRAFT)
+    auto_facebook = models.BooleanField(default=False)
+    auto_instagram = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("Social inbox settings")
+        verbose_name_plural = _("Social inbox settings")
+
+    @classmethod
+    def load(cls):
+        obj, _created = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def auto_allowed(self, platform: str) -> bool:
+        return (not self.paused and self.mode == self.AUTO
+                and {"facebook": self.auto_facebook, "instagram": self.auto_instagram}.get(platform, False))
+
+
+class SocialInteraction(models.Model):
+    """One incoming comment / message / mention, its classification, the drafted reply and what happened to it."""
+
+    FACEBOOK, INSTAGRAM, TIKTOK = "facebook", "instagram", "tiktok"
+    PLATFORMS = [(FACEBOOK, "Facebook"), (INSTAGRAM, "Instagram"), (TIKTOK, "TikTok")]
+    COMMENT, MESSAGE, MENTION = "comment", "message", "mention"
+    KINDS = [(COMMENT, _("Comment")), (MESSAGE, _("Message")), (MENTION, _("Mention"))]
+    NEW, DRAFTED, SENT, REJECTED, FAILED, IGNORED = "new", "drafted", "sent", "rejected", "failed", "ignored"
+    STATUSES = [(NEW, _("New")), (DRAFTED, _("Waiting for review")), (SENT, _("Sent")), (REJECTED, _("Rejected")),
+                (FAILED, _("Send failed")), (IGNORED, _("Ignored"))]
+
+    platform = models.CharField(max_length=12, choices=PLATFORMS)
+    kind = models.CharField(max_length=10, choices=KINDS, default=COMMENT)
+    external_id = models.CharField(max_length=120, help_text=_("Comment or message id on the platform."))
+    reply_target = models.CharField(max_length=120, blank=True, help_text=_("Comment id or sender id the reply goes to."))
+    author = models.CharField(max_length=120, blank=True)
+    text = models.TextField()
+    language = models.CharField(max_length=8, blank=True)
+    intent = models.CharField(max_length=40, blank=True)
+    sentiment = models.CharField(max_length=12, blank=True)
+    urgency = models.CharField(max_length=12, blank=True)
+    spam = models.BooleanField(default=False)
+    needs_human = models.BooleanField(default=True)
+    reason = models.CharField(max_length=200, blank=True)
+    draft = models.TextField(blank=True)
+    sent_text = models.TextField(blank=True)
+    status = models.CharField(max_length=10, choices=STATUSES, default=NEW, db_index=True)
+    error = models.CharField(max_length=300, blank=True)
+    handled_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    auto_sent = models.BooleanField(default=False)
+    received_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    handled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-received_at"]
+        constraints = [models.UniqueConstraint(fields=["platform", "external_id"], name="social_unique_event")]
+        verbose_name = _("Social interaction")
+        verbose_name_plural = _("Social interactions")
+
+    def __str__(self):
+        return f"{self.platform}:{self.external_id}"
