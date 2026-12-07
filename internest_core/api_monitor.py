@@ -19,7 +19,9 @@ gets alert emails with full context, an incident log, a Django-admin row and bal
 What is detected: timeouts, connection errors, 401/403 (key), 429 (rate limit; quota/billing words make it URGENT), 5xx and any
 other failure. Quota / billing exhaustion (402, 429 or 403 with credit/balance/quota words) and a low balance send
 "URGENT: Low Balance" emails. One email per (provider, alert type) per 30 minutes, every incident is stored in the database,
-and alerts go to settings.ADMIN_ALERT_EMAIL only. Sending never raises; the original exception is always re-raised unchanged.
+and alerts go to settings.ADMIN_ALERT_EMAIL only. Inside a failover_scope an email goes out only when EVERY provider of the chain
+failed (critical); a failure that a backup absorbed is logged, not emailed. Sending never raises; the original exception is always
+re-raised unchanged.
 """
 import contextlib
 import contextvars
@@ -339,27 +341,33 @@ def default_failover_text(key_or_name: str) -> str:
 
 
 def send_alert(provider: str, feature: str, alert_type: str, status: int | None = None, detail: str = "", *,
-               force: bool = False, record: bool = True, failover_status: str = "") -> bool:
-    """Email the admin about one API problem and log it. Returns True when an email went out."""
+               force: bool = False, record: bool = True, failover_status: str = "", email: bool = True) -> bool:
+    """Email the admin about one API problem and log it. Returns True when an email went out.
+
+    email=False: the incident is only logged (APIIncident + warning), e.g. a backup provider already answered."""
     try:
         row = provider_row(provider) if record else _ephemeral_row(provider)
     except DatabaseError:
         row, record = _ephemeral_row(provider), False
     failover_status = failover_status or default_failover_text(provider)
     emailed = False
-    if force or _cooldown_ok(row, alert_type):
+    if email and (force or _cooldown_ok(row, alert_type)):
         subject, body = build_alert(row, alert_type, feature, status, detail, failover_status)
         emailed = _send_admin(subject, body)
         if not emailed:
             cache.delete(f"api-alert:{row.key}:{alert_type}")  # let the next incident try again
     if record:
         _log_incident(row, alert_type, feature, status, detail, failover_status, emailed)
-    logger.warning("API alert (%s) for %s / %s: %s", alert_type, row.name, feature, "emailed" if emailed else "not emailed")
+    logger.warning("API alert (%s) for %s / %s: %s", alert_type, row.name, feature,
+                   "emailed" if emailed else "not emailed" if email else "logged only (a backup provider answered)")
     return emailed
 
 
 class FailoverScope:
-    """Collects the failures of one provider chain so each email can say whether a backup provider saved the request."""
+    """Collects the failures of one provider chain until the chain ends.
+
+    A backup answered (served_by set): every failure is logged (incident + warning) but NOT emailed: users saw no error.
+    Nobody answered: the service really stopped, so each failure is a critical alert email (normal 30-min cooldown)."""
 
     def __init__(self):
         self.pending: list[tuple[str, str, Failure]] = []
@@ -370,7 +378,8 @@ class FailoverScope:
             text = (f"Fallback worked: {self.served_by} answered the request, so users saw no error." if self.served_by
                     else "No backup answered. " + (spec_for(provider).degraded_behavior if spec_for(provider) else "The feature is degraded."))
             try:
-                send_alert(provider, feature, failure.alert_type, failure.status, failure.detail, failover_status=text)
+                send_alert(provider, feature, failure.alert_type, failure.status, failure.detail, failover_status=text,
+                           email=not self.served_by)
             except Exception:
                 logger.exception("API monitor failed while flushing a failover scope")
         self.pending.clear()

@@ -24,6 +24,7 @@ class TaskSpec:
     local_only: bool = False        # never sent to an external provider at all
     long_context: bool = False      # only providers flagged long_context
     user_scoped_cache: bool = True  # include the user id in the cache key whenever a user is given
+    prefer: tuple = ()              # provider keys tried FIRST for this task (if configured); the rest stay as fallback
     mock: object = field(default=None, compare=False)  # dict, or callable(messages) -> dict, for the mock provider
     description: str = ""
 

@@ -299,19 +299,21 @@ CSRF_FAILURE_VIEW = "internest_core.api_responses.csrf_failure"  # JSON on /api/
 # else the SMTP settings below.
 
 
-def smtp_transport(environ_map):
-    """(host, port, use_tls, use_ssl) from the environment. Defaults are the original Gmail settings (587 + STARTTLS)."""
+def smtp_transport(environ_map, prefix="EMAIL_", default_host="smtp.gmail.com"):
+    """(host, port, use_tls, use_ssl) from the environment. Defaults are the original Gmail settings (587 + STARTTLS).
+    prefix="EMAIL_BACKUP_" reads the backup relay (EMAIL_BACKUP_HOST / _PORT / _USE_TLS / _USE_SSL; no default host)."""
     def flag(name, default):
         raw = (environ_map.get(name) or "").strip().lower()
         return default if not raw else raw in ("1", "true", "yes", "on")
 
-    use_ssl = flag("EMAIL_USE_SSL", False)
-    use_tls = flag("EMAIL_USE_TLS", flag("DJANGO_EMAIL_USE_TLS", not use_ssl))
+    use_ssl = flag(f"{prefix}USE_SSL", False)
+    legacy_tls = flag("DJANGO_EMAIL_USE_TLS", not use_ssl) if prefix == "EMAIL_" else not use_ssl
+    use_tls = flag(f"{prefix}USE_TLS", legacy_tls)
     if use_tls and use_ssl:
         from django.core.exceptions import ImproperlyConfigured
-        raise ImproperlyConfigured("EMAIL_USE_TLS and EMAIL_USE_SSL cannot both be on: use 587 + TLS or 465 + SSL.")
-    port = int(environ_map.get("EMAIL_PORT") or (465 if use_ssl else 587))
-    return (environ_map.get("EMAIL_HOST") or "smtp.gmail.com").strip(), port, use_tls, use_ssl
+        raise ImproperlyConfigured(f"{prefix}USE_TLS and {prefix}USE_SSL cannot both be on: use 587 + TLS or 465 + SSL.")
+    port = int(environ_map.get(f"{prefix}PORT") or (465 if use_ssl else 587))
+    return (environ_map.get(f"{prefix}HOST") or default_host).strip(), port, use_tls, use_ssl
 
 
 MONITORED_EMAIL_BACKEND = (
@@ -330,6 +332,11 @@ if os.getenv("ANYMAIL_SENDGRID_API_KEY") or "anymail" in MONITORED_EMAIL_BACKEND
 EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS, EMAIL_USE_SSL = smtp_transport(os.environ)
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "internest.opportunities@gmail.com")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")
+# Backup SMTP relay (automatic failover, internest_core/email_backend.py): empty EMAIL_BACKUP_HOST = no backup.
+# It must have the sending domain (DEFAULT_FROM_EMAIL's) verified, or its mail fails DMARC.
+EMAIL_BACKUP_HOST, EMAIL_BACKUP_PORT, EMAIL_BACKUP_USE_TLS, EMAIL_BACKUP_USE_SSL = smtp_transport(os.environ, "EMAIL_BACKUP_", "")
+EMAIL_BACKUP_USER = os.getenv("EMAIL_BACKUP_USER", "")
+EMAIL_BACKUP_PASSWORD = os.getenv("EMAIL_BACKUP_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.getenv("DJANGO_DEFAULT_FROM_EMAIL") or os.getenv("DEFAULT_FROM_EMAIL") or f"Internest <{EMAIL_HOST_USER}>"
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 EMAIL_TIMEOUT = 20

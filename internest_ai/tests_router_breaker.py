@@ -46,6 +46,21 @@ class RouterTests(TestCase):
         self.assertEqual([p.key for p in router.eligible(TaskSpec("t", local_only=True))], ["local_llm"])
         self.assertEqual([p.key for p in router.eligible(TaskSpec("t", long_context=True))], ["gemini", "groq", "agentrouter"])
 
+    @override_settings(AI_PROVIDER_ORDER=["groq", "gemini", "agentrouter"])
+    def test_a_task_preference_goes_first_and_the_rest_stay_as_fallback(self):
+        self.assertEqual([p.key for p in router.eligible(TaskSpec("t", prefer=("gemini",)))], ["gemini", "groq", "agentrouter"])
+        self.assertEqual([p.key for p in router.eligible(TaskSpec("t"))], ["groq", "gemini", "agentrouter"])  # other tasks unchanged
+
+    @override_settings(AI_PROVIDER_ORDER=["groq", "agentrouter"])
+    def test_a_preference_never_adds_a_provider_the_operator_left_out(self):
+        self.assertEqual([p.key for p in router.eligible(TaskSpec("t", prefer=("gemini",)))], ["groq", "agentrouter"])
+
+    @override_settings(AI_PROVIDER_ORDER=["groq", "gemini"])
+    def test_quiz_generation_prefers_gemini(self):
+        from .tasks import get_task
+
+        self.assertEqual([p.key for p in router.eligible(get_task("question_generation"))], ["gemini", "groq"])
+
     @override_settings(**BREAKER)
     def test_open_circuits_are_left_out_of_the_chain(self):
         cache.clear()

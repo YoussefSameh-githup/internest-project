@@ -156,7 +156,7 @@ class IncidentLogTests(Base):
 
 
 class FailoverTests(Base):
-    def test_a_backup_that_answers_is_reported_as_a_successful_failover(self):
+    def test_a_backup_that_answers_is_logged_but_not_emailed(self):
         from internest_skills import llm
 
         providers = [llm.Provider("GEMINI_API_KEY", "k1", "https://g.example/v1", "m"), llm.Provider("AZURE_OPENAI", "k2", "https://a.example/v1", "m")]
@@ -165,10 +165,11 @@ class FailoverTests(Base):
                 mock.patch("openai.resources.chat.completions.Completions.create", side_effect=[http_error(500, "gemini down"), reply]):
             with mon.api_feature("CV Analysis"):
                 self.assertEqual(llm.chat_json("s", "u"), {"ok": 1})
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("Fallback worked: Azure OpenAI answered the request", mail.outbox[0].body)
-        self.assertIn("Google Gemini", mail.outbox[0].subject)
-        self.assertIn("Fallback worked", APIIncident.objects.get().failover_status)
+        self.assertEqual(mail.outbox, [])  # users saw no error: only the full-chain failure is worth an email
+        incident = APIIncident.objects.get()
+        self.assertIn("Fallback worked: Azure OpenAI answered the request", incident.failover_status)
+        self.assertFalse(incident.emailed)
+        self.assertEqual(incident.provider.name, "Google Gemini")
 
     def test_when_every_provider_fails_the_email_says_the_feature_is_degraded(self):
         from internest_skills import llm

@@ -61,7 +61,8 @@ def register_all():
     register_task("cv_analysis", schema=CV_SCHEMA, private=True, description="CV facts enrichment and skill reading",
                   mock={"skills": [], "summary": "Mock analysis of the CV (AI_MOCK_PROVIDER).", "top_domains": ["general"],
                         "suggestions": [{"text": "Add numbers that show the results of your work."}], "roles": [], "degrees": []})
-    register_task("question_generation", schema={"q": [dict]}, user_scoped_cache=True, mock=_mock_quiz,
+    # Gemini first: Groq's free tier refused every 10-question request with 429 (prod, 2026-12-07); it stays as backup.
+    register_task("question_generation", schema={"q": [dict]}, user_scoped_cache=True, mock=_mock_quiz, prefer=("gemini",),
                   description="Skill-challenge questions (never cached)")
     register_task("quiz_verify", schema=VERIFY_SCHEMA, mock=_mock_verify, description="Second-model answer-key check")
     register_task("answer_evaluation", schema=AI_SCHEMA, mock=_mock_answer_evaluation,

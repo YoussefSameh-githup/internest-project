@@ -174,6 +174,15 @@ register(ProviderSpec(
     dashboard_url="https://app.brevo.com/settings/keys/smtp",
 ))
 register(ProviderSpec(
+    key="backup_smtp", name="Backup SMTP relay (EMAIL_BACKUP_HOST)", category="email",
+    role="Automatic failover for every email: used only when the main relay (EMAIL_HOST) refuses or cannot be reached",
+    impact="If the main relay is also down, verification codes, password resets, notifications and admin alerts stop.",
+    degraded_behavior="Emails are not delivered until one of the two relays works again.",
+    env_var="EMAIL_BACKUP_PASSWORD", key_setting="EMAIL_BACKUP_PASSWORD",
+    code_location="internest_core/email_backend.py (MonitoredEmailBackend._send_with_failover)",
+    dashboard_url="https://internest.app/admin/internest_core/apiincident/",
+))
+register(ProviderSpec(
     key="sentry", name="Sentry", category="other",
     role="Error and performance monitoring: every server error and a sample of page timings, with personal data stripped",
     impact="Errors still happen and are still logged on PythonAnywhere, but nobody is told about them and Sentry shows no new issues.",
