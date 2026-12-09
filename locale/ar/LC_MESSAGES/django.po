@@ -11527,3 +11527,88 @@ msgstr "تجاهل"
 
 msgid "Nothing in the inbox yet."
 msgstr "الصندوق لسه فاضي."
+
+msgid "Growth links"
+msgstr "روابط النمو"
+
+msgid ""
+"Last %(d)s days. Visits and clicks count once per browser per day. Follows "
+"happen inside each app, so clicks to a profile are shown instead; follower "
+"growth is in Metricool."
+msgstr ""
+"آخر %(d)s يوم. الزيارة والضغطة تتحسب مرة واحدة لكل متصفح في اليوم. المتابعة "
+"بتحصل جوه كل تطبيق، فبنعرض الضغطات على كل حساب بدلها؛ زيادة المتابعين موجودة"
+" في Metricool."
+
+msgid "7 days"
+msgstr "7 أيام"
+
+msgid "30 days"
+msgstr "30 يوم"
+
+msgid "Link 1: follow us"
+msgstr "اللينك 1: تابعنا"
+
+msgid "Visitors"
+msgstr "الزوار"
+
+msgid "Went to %(n)s"
+msgstr "راحوا على %(n)s"
+
+msgid "Accounts created after it"
+msgstr "حسابات اتعملت بعده"
+
+msgid "Link 2: create an account"
+msgstr "اللينك 2: اعمل حساب"
+
+msgid "Accounts created"
+msgstr "حسابات اتعملت"
+
+msgid "Visitor → account"
+msgstr "زائر ← حساب"
+
+msgid "%(n)s accounts credited to a link since the start."
+msgstr "%(n)s حساب جه من لينك من البداية."
+
+msgid "Where the link was shared"
+msgstr "اللينك اتنشر فين"
+
+msgid "Follow visitors / join visitors / accounts."
+msgstr "زوار المتابعة / زوار التسجيل / الحسابات."
+
+msgid "Copy a link per place"
+msgstr "انسخ لينك لكل مكان"
+
+msgid "Follow Internest"
+msgstr "تابع Internest"
+
+msgid "Students × startups"
+msgstr "طلاب × شركات ناشئة"
+
+msgid ""
+"Short videos on CVs, interviews and skill tests. Startups are coming soon."
+msgstr ""
+"فيديوهات قصيرة عن الـ CV والإنترفيو واختبارات المهارات. والشركات الناشئة "
+"قريب."
+
+msgid "Pick your app"
+msgstr "اختار التطبيق بتاعك"
+
+msgid "Same videos on every app. Follow where you scroll the most."
+msgstr ""
+"نفس الفيديوهات على كل التطبيقات. تابعنا في المكان اللي بتقلب فيه أكتر."
+
+msgid "Follow on Instagram"
+msgstr "تابعنا على Instagram"
+
+msgid "Follow on TikTok"
+msgstr "تابعنا على TikTok"
+
+msgid "Follow on Facebook"
+msgstr "تابعنا على Facebook"
+
+msgid "Ready to build your profile?"
+msgstr "جاهز تبني بروفايلك؟"
+
+msgid "Create a free student account"
+msgstr "اعمل حساب طالب مجاني"

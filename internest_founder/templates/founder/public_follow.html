@@ -1,0 +1,42 @@
+{% extends 'internship/base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Follow Internest" %} — Internest{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+    <div class="auth-shell__visual">
+        <div>
+            <a href="{% url 'landing' %}" class="nav__brand" style="color: var(--white);">
+                {% include "components/brand_mark.html" with gid="followMark" %}{% include "components/brand_wordmark.html" %}<span class="sr-only">Internest</span>
+            </a>
+        </div>
+        <div>
+            <span class="eyebrow hero__eyebrow"><i class="bi bi-stars"></i> {% trans "Students × startups" %}</span>
+            <h1 style="color: var(--white); font-size: clamp(1.75rem, 3vw, var(--text-4xl)); margin-top: var(--space-4);">{% trans "Follow Internest" %}</h1>
+            <p style="color: rgba(255,255,255,0.85); font-size: var(--text-lg); max-width: 380px;">{% trans "Short videos on CVs, interviews and skill tests. Startups are coming soon." %}</p>
+        </div>
+    </div>
+
+    <div class="auth-shell__form">
+        <div class="auth-shell__inner">
+            <h2>{% trans "Pick your app" %}</h2>
+            <p class="text-muted mb-6">{% trans "Same videos on every app. Follow where you scroll the most." %}</p>
+
+            <a href="{% url 'follow_go' 'instagram' %}?from={{ src }}" class="btn btn--primary btn--lg btn--block mb-3" rel="noopener">
+                <i class="bi bi-instagram"></i> {% trans "Follow on Instagram" %}
+            </a>
+            <a href="{% url 'follow_go' 'tiktok' %}?from={{ src }}" class="btn btn--primary btn--lg btn--block mb-3" rel="noopener">
+                <i class="bi bi-tiktok"></i> {% trans "Follow on TikTok" %}
+            </a>
+            <a href="{% url 'follow_go' 'facebook' %}?from={{ src }}" class="btn btn--primary btn--lg btn--block" rel="noopener">
+                <i class="bi bi-facebook"></i> {% trans "Follow on Facebook" %}
+            </a>
+
+            <p class="text-muted mt-6 text-center">
+                {% trans "Ready to build your profile?" %} <a href="{% url 'join' %}?from={{ src }}" class="fw-bold">{% trans "Create a free student account" %}</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

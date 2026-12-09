@@ -1,0 +1,38 @@
+{% extends "founder/base.html" %}{% load i18n %}
+{% block title %}{% trans "Growth links" %}{% endblock %}
+{% block content %}
+<div class="fc-head"><div><h1>{% trans "Growth links" %}</h1>
+    <p class="fc-sub">{% blocktrans with d=days %}Last {{ d }} days. Visits and clicks count once per browser per day. Follows happen inside each app, so clicks to a profile are shown instead; follower growth is in Metricool.{% endblocktrans %}</p></div>
+    <div><a href="?days=7" {% if days == 7 %}aria-current="page"{% endif %}>{% trans "7 days" %}</a> · <a href="?days=30" {% if days == 30 %}aria-current="page"{% endif %}>{% trans "30 days" %}</a></div>
+</div>
+
+<div class="fc-cols">
+<section class="fc-card"><h2>{% trans "Link 1: follow us" %}</h2>
+    <p><code>{{ follow_url }}</code></p>
+    <dl class="fc-dl">
+        <dt>{% trans "Visitors" %}</dt><dd>{{ data.follow.visits }}</dd>
+        {% for c in data.follow.clicks %}<dt>{% blocktrans with n=c.network|capfirst %}Went to {{ n }}{% endblocktrans %}</dt><dd>{{ c.n }}</dd>{% endfor %}
+        <dt>{% trans "Accounts created after it" %}</dt><dd>{{ data.follow.signups }}</dd>
+    </dl>
+</section>
+<section class="fc-card"><h2>{% trans "Link 2: create an account" %}</h2>
+    <p><code>{{ join_url }}</code></p>
+    <dl class="fc-dl">
+        <dt>{% trans "Visitors" %}</dt><dd>{{ data.join.visits }}</dd>
+        <dt>{% trans "Accounts created" %}</dt><dd>{{ data.join.signups }}</dd>
+        <dt>{% trans "Visitor → account" %}</dt><dd>{{ data.join.rate }}%</dd>
+    </dl>
+    <p class="fc-note">{% blocktrans with n=data.signups_all_time %}{{ n }} accounts credited to a link since the start.{% endblocktrans %}</p>
+</section>
+</div>
+
+<div class="fc-cols">
+<section class="fc-card"><h2>{% trans "Where the link was shared" %}</h2>
+    <ul class="fc-list">{% for s in data.sources %}<li><span>{{ s.source }}</span><strong>{{ s.follow_visit }} / {{ s.join_visit }} / {{ s.signup }}</strong></li>{% empty %}<li>{% trans "No data yet." %}</li>{% endfor %}</ul>
+    <p class="fc-note">{% trans "Follow visitors / join visitors / accounts." %}</p>
+</section>
+<section class="fc-card"><h2>{% trans "Copy a link per place" %}</h2>
+    <ul class="fc-list">{% for code, label in shares %}<li><span>{{ label }}</span><code>{{ follow_url }}?from={{ code }}</code></li><li><span></span><code>{{ join_url }}?from={{ code }}</code></li>{% endfor %}</ul>
+</section>
+</div>
+{% endblock %}

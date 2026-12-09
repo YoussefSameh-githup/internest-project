@@ -192,3 +192,26 @@ class SocialInteraction(models.Model):
 
     def __str__(self):
         return f"{self.platform}:{self.external_id}"
+
+
+class LinkDaily(models.Model):
+    """Counters for the tracked growth links (internest_founder/growth.py): one row per day x link x source x event."""
+
+    day = models.DateField()
+    link = models.CharField(max_length=8)  # follow | join
+    source = models.CharField(max_length=10)  # ig, tt, fb, wa, qr, direct, other
+    event = models.CharField(max_length=20)  # visit | click_<network> | signup
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["day", "link", "source", "event"], name="founder_link_day_uniq")]
+        ordering = ["-day"]
+
+
+class SignupAttribution(models.Model):
+    """Which tracked link a new account came from. One row per user, so a signup is never counted twice."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    link = models.CharField(max_length=8)
+    source = models.CharField(max_length=10)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)

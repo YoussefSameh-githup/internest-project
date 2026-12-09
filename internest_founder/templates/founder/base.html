@@ -27,6 +27,7 @@
             {% url 'founder:internships' as u %}<a href="{{ u }}" {% if section == 'internships' %}aria-current="page"{% endif %}><i class="bi bi-briefcase"></i>{% trans "Opportunities" %}</a>
             {% url 'founder:applications' as u %}<a href="{{ u }}" {% if section == 'applications' %}aria-current="page"{% endif %}><i class="bi bi-send-check"></i>{% trans "Applications" %}</a>
             {% url 'founder:analytics' as u %}<a href="{{ u }}" {% if section == 'analytics' %}aria-current="page"{% endif %}><i class="bi bi-bar-chart-line"></i>{% trans "Analytics" %}</a>
+            {% url 'founder:growth' as u %}<a href="{{ u }}" {% if section == 'growth' %}aria-current="page"{% endif %}><i class="bi bi-link-45deg"></i>{% trans "Growth links" %}</a>
             <p class="fc-nav__group">{% trans "Operations" %}</p>
             {% url 'founder:system' as u %}<a href="{{ u }}" {% if section == 'system' %}aria-current="page"{% endif %}><i class="bi bi-activity"></i>{% trans "System health" %}</a>
             {% url 'founder:performance' as u %}<a href="{{ u }}" {% if section == 'performance' %}aria-current="page"{% endif %}><i class="bi bi-speedometer2"></i>{% trans "Performance" %}</a>

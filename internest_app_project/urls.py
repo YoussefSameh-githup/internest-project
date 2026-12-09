@@ -12,6 +12,10 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('founder/', include('internest_founder.urls')),  # founder-only control center (internest_founder.access)
     path('rum/vitals/', founder_views.vitals_beacon, name='rum_vitals'),  # anonymous Web Vitals counters
+    # Tracked growth links (internest_founder/growth.py): counters only, results in /founder/growth/.
+    path('follow/', founder_views.follow_hub, name='follow'),
+    path('follow/<slug:network>/', founder_views.follow_go, name='follow_go'),
+    path('join/', founder_views.join, name='join'),
 
     # Forgot password: email → 6-digit code → new password (internest_core.password_reset). Listed before Django's
     # auth URLs so these win; Django's old link-based reset pages now lead into this flow.

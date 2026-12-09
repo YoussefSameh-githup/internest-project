@@ -9,10 +9,12 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
@@ -23,7 +25,7 @@ from internest_core.models import (
 from internest_core.ratelimit import client_ip, hit
 from internest_skills.models import StudentSkill
 
-from . import events, health, metrics, perf
+from . import events, growth, health, metrics, perf
 from .access import audit, founder_required
 from .forms import FounderSettingsForm, LighthouseUploadForm
 from .models import AutomationEvent, FounderNotification, FounderSettings, PerformanceMeasurement
@@ -282,6 +284,47 @@ def vitals_beacon(request):
         return HttpResponse(status=204)
     perf.record_vitals(payload)
     return HttpResponse(status=204)
+
+
+# ---------------------------------------------------------------- tracked growth links (public, counters only)
+@never_cache
+@require_GET
+def follow_hub(request):
+    src = growth.source_of(request)
+    growth.count_once(request, growth.FOLLOW, src, growth.VISIT)
+    growth.remember(request, growth.FOLLOW, src)
+    return render(request, "founder/public_follow.html", {"src": src, "networks": list(growth.NETWORKS)})
+
+
+@never_cache
+@require_GET
+def follow_go(request, network):
+    url = growth.NETWORKS.get(network)
+    if url is None:
+        raise Http404
+    growth.count_once(request, growth.FOLLOW, growth.source_of(request), growth.click_event(network))
+    return redirect(url)
+
+
+@never_cache
+@require_GET
+def join(request):
+    if not request.user.is_authenticated:
+        src = growth.source_of(request)
+        growth.count_once(request, growth.JOIN, src, growth.VISIT)
+        growth.remember(request, growth.JOIN, src)
+    return redirect("signup")
+
+
+@founder_required
+@require_GET
+def growth_links(request):
+    days = 7 if request.GET.get("days") == "7" else 30
+    follow_url = request.build_absolute_uri(reverse("follow"))
+    join_url = request.build_absolute_uri(reverse("join"))
+    shares = [(code, label) for code, label in (("ig", "Instagram"), ("tt", "TikTok"), ("fb", "Facebook"), ("wa", "WhatsApp"), ("qr", "QR"))]
+    return render(request, "founder/growth_links.html", _ctx(
+        request, "growth", data=growth.summary(days), days=days, follow_url=follow_url, join_url=join_url, shares=shares))
 
 
 # ---------------------------------------------------------------- automations

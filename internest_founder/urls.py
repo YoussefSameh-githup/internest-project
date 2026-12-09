@@ -21,6 +21,7 @@ urlpatterns = [
     path("notifications/", views.notifications, name="notifications"),
     path("security/", views.security, name="security"),
     path("settings/", views.founder_settings, name="settings"),
+    path("growth/", views.growth_links, name="growth"),
     path("social/", views.social_inbox, name="social"),
     path("social/webhooks/meta/", views.social_meta_webhook, name="social_meta_webhook"),
     path("api/health/",views.health_api, name="health_api"),

@@ -1,6 +1,7 @@
 """Business events from the existing models. Only real transitions emit (not every save), and everything is folded:
 daily counters for registrations / publications, one alert per milestone level, one per payment state change."""
 from django.contrib.auth import get_user_model
+from django.contrib.auth.signals import user_logged_in
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
@@ -8,10 +9,16 @@ from django.utils import timezone
 from internest_core.models import Application, Internship, PartnerProfile, StudentProfile
 from internest_core.signals import internships_bulk_changed
 
-from . import events
+from . import events, growth
 
 User = get_user_model()
 LOGIN_ONLY = frozenset({"last_login"})
+
+
+@receiver(user_logged_in)
+def credit_growth_link(sender, request, user, **kwargs):
+    """Both signup paths (the form and Google via allauth) log the new user in: credit the tracked link here."""
+    growth.attribute_signup(request, user)
 
 
 def _today():
